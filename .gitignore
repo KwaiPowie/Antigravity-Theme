@@ -16,6 +16,8 @@ kanagawa-theme/assets/*
 !kanagawa-theme/assets/.gitkeep
 !kanagawa-theme/assets/library/
 kanagawa-theme/assets/library/*
+!kanagawa-theme/assets/wallpapers/
+!kanagawa-theme/assets/avatars/
 kanagawa-theme/repo-link.json
 kanagawa-theme/.live-watch.json
 

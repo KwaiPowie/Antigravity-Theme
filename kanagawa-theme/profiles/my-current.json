@@ -8,7 +8,7 @@
     "schemaVersion": 2,
     "activeProfile": "my-current",
     "preset": "kanagawa-wave",
-    "wallpaper": "library:wallpaper-aa54bc818c90.jpg",
+    "wallpaper": "wallpaper:wallpaper-aa54bc818c90.jpg",
     "wallpaperLight": "SAME",
     "wallpaperPosition": "right top",
     "wallpaperPositionLight": "SAME",
@@ -68,9 +68,9 @@
       "codeFontSize": 0,
       "lineHeight": 1.62
     },
-    "userAvatar": "library:user-avatar-63ef6d657929.webp",
+    "userAvatar": "avatar:user-avatar-63ef6d657929.webp",
     "agentAvatar": {
-      "image": "library:user-avatar-63ef6d657929.webp",
+      "image": "avatar:user-avatar-63ef6d657929.webp",
       "bgStops": [
         "#FAF7E6",
         "#F6ECC9",

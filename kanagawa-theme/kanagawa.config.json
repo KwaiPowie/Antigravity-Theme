@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "activeProfile": "frosted-glass",
   "preset": "midnight-aqua",
-  "wallpaper": "library:wlop-girl-playing-b64903f51124.jpg",
+  "wallpaper": "wallpaper:wlop-girl-playing-b64903f51124.jpg",
   "wallpaperLight": "SAME",
   "wallpaperPosition": "right top",
   "wallpaperPositionLight": "SAME",
@@ -62,9 +62,9 @@
     "codeFontSize": 0,
     "lineHeight": 1.62
   },
-  "userAvatar": "library:e7b2ae35c84d1e6c6b-4bf6fe009c38.jpg",
+  "userAvatar": "avatar:e7b2ae35c84d1e6c6b-4bf6fe009c38.jpg",
   "agentAvatar": {
-    "image": "library:322c3c6aded62a0b9e-6133f1eda3e7.jpg",
+    "image": "avatar:322c3c6aded62a0b9e-6133f1eda3e7.jpg",
     "bgStops": [
       "#E6F7F5",
       "#CBECE8",

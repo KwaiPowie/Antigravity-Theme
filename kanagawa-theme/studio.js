@@ -255,7 +255,15 @@
     activeTab: "profiles",
     wpModeTab: initialModeIsLight ? "light" : "dark",
     colorModeTab: initialModeIsLight ? "light" : "dark",
+    avatarLibTarget: "userAvatar",
+    wpUrlInput: "",
+    avUrlInput: "",
+    importingUrl: false,
+    wpOnline: { open: false, query: "anime", page: 1, loading: false, items: [], hasMore: false, error: "", previewItem: null, liveBg: false },
+    avOnline: { open: false, source: "nekos", query: "neko", page: 1, loading: false, items: [], hasMore: false, error: "", previewItem: null },
     newProfileName: "",
+    showPreview: true,
+    peeking: false,
     confirmResetUntil: 0,
     confirmDeleteProfileId: "",
     confirmDeleteProfileUntil: 0,
@@ -1001,7 +1009,414 @@
     .toggle {
       display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: #CFC8A3;
     }
-    .toggle input { accent-color: #E6C384; cursor: pointer; }
+    .toggle input { accent-color: rgb(var(--kn-d-pri-rgb, 115, 218, 202)); cursor: pointer; }
+
+    /* ---- Native Theme-Synced Full-Page Mode (matches Antigravity Automations / Plugins) ---- */
+    .peek-exit-btn { display: none; }
+
+    .panel.page-mode {
+      --st-accent: rgb(var(--kn-d-pri-rgb, 115, 218, 202));
+      --st-accent-a: rgba(var(--kn-d-pri-rgb, 115, 218, 202), 0.16);
+      --st-accent-b: rgba(var(--kn-d-pri-rgb, 115, 218, 202), 0.42);
+      --st-glass: rgba(var(--kn-d-side-rgb, 11, 18, 28), 0.48);
+      --st-glass-strong: rgba(var(--kn-d-side-rgb, 11, 18, 28), 0.62);
+      --st-card: rgba(255, 255, 255, 0.045);
+      --st-card-hover: rgba(255, 255, 255, 0.09);
+      --st-border: rgba(255, 255, 255, 0.10);
+      --st-ink: var(--kw-fujiWhite, #ECF3F7);
+      --st-muted: var(--kw-fujiGray, #A8B8C7);
+      max-width: none; max-height: none;
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      backdrop-filter: none; -webkit-backdrop-filter: none;
+      box-shadow: none;
+      color: var(--st-ink);
+    }
+    .panel.page-mode .header,
+    .panel.page-mode .tabs,
+    .panel.page-mode .body,
+    .panel.page-mode .footer {
+      transition: opacity 180ms ease;
+    }
+    .panel.page-mode.peeking .header,
+    .panel.page-mode.peeking .tabs,
+    .panel.page-mode.peeking .body,
+    .panel.page-mode.peeking .footer {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .panel.page-mode.peeking .peek-exit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--st-accent-b);
+      background: var(--st-glass-strong);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      color: var(--st-ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+    }
+    .panel.page-mode.peeking .peek-exit-btn:hover {
+      background: var(--st-accent-a);
+      border-color: var(--st-accent);
+      color: #fff;
+    }
+
+    .panel.page-mode .header {
+      cursor: default;
+      width: 100%;
+      max-width: 860px;
+      margin: 20px auto 0;
+      padding: 6px 24px 12px;
+      background: transparent;
+      border-bottom: none;
+      box-sizing: border-box;
+    }
+    .panel.page-mode .header:active { cursor: default; }
+    .panel.page-mode .title {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--st-ink);
+      letter-spacing: -0.015em;
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+    }
+    .panel.page-mode .badge {
+      font-size: 11px; padding: 3px 9px;
+      background: var(--st-glass);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--st-border);
+      color: var(--st-muted);
+    }
+    .panel.page-mode .icon-btn {
+      padding: 6px 12px; font-size: 12px; font-weight: 500; border-radius: 9px;
+      background: var(--st-glass);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--st-border);
+      color: var(--st-ink);
+    }
+    .panel.page-mode .icon-btn:hover { background: var(--st-glass-strong); border-color: rgba(255, 255, 255, 0.22); }
+    .panel.page-mode .icon-btn.primary { background: var(--st-glass); border-color: var(--st-accent-b); color: var(--st-accent); }
+    .panel.page-mode .icon-btn.primary.dirty { background: var(--st-accent); border-color: var(--st-accent); color: #0B121C; font-weight: 600; }
+
+    /* Segmented pill tabs matching Antigravity Customizations (Marketplace | Installed) */
+    .panel.page-mode .tabs {
+      width: calc(100% - 48px);
+      max-width: 812px;
+      margin: 0 auto 14px;
+      padding: 4px;
+      gap: 4px;
+      border-radius: 11px;
+      background: var(--st-glass);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--st-border);
+      box-sizing: border-box;
+    }
+    .panel.page-mode .tab {
+      flex: 1;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--st-muted);
+    }
+    .panel.page-mode .tab:hover { color: var(--st-ink); background: rgba(255, 255, 255, 0.06); }
+    .panel.page-mode .tab.active {
+      color: var(--st-ink);
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.14);
+      font-weight: 600;
+    }
+
+    .panel.page-mode .body {
+      padding: 0 24px 24px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    /* Live Interactive Preview Hero Card (inspired by Plugins Featured Banner) */
+    .pv-hero {
+      width: 100%;
+      max-width: 812px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--st-glass);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--st-border);
+      box-sizing: border-box;
+    }
+    .pv-hero.collapsed {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+    }
+    .pv-canvas {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--kn-panel-radius, 12px);
+      background: rgba(var(--kn-d-side-rgb, 11, 18, 28), var(--kn-panel-a, 0.42));
+      backdrop-filter: var(--kn-backdrop, blur(14px) saturate(135%));
+      -webkit-backdrop-filter: var(--kn-backdrop, blur(14px) saturate(135%));
+      border: 1px solid rgba(var(--kn-d-blue-rgb, 122, 162, 247), 0.18);
+      min-height: 124px;
+      justify-content: space-between;
+    }
+    .pv-msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .pv-msg-row.user { justify-content: flex-end; }
+    .pv-av {
+      width: 24px; height: 24px;
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(var(--kn-d-sel-rgb, 30, 66, 94), 0.72);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--st-ink);
+    }
+    .pv-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pv-user-bubble {
+      padding: 6px 10px;
+      border-radius: var(--kn-card-radius, 10px);
+      background: rgba(var(--kn-d-sel-rgb, 30, 66, 94), var(--kn-user-a, 0.62));
+      border: 1px solid rgba(var(--kn-d-pri-rgb, 115, 218, 202), 0.24);
+      font-size: 11.5px;
+      color: var(--st-ink);
+    }
+    .pv-ai-card {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: var(--kn-card-radius, 10px);
+      background: rgba(var(--kn-d-surf-rgb, 15, 25, 38), var(--kn-chat-a, 0.65));
+      border: 1px solid rgba(var(--kn-d-blue-rgb, 122, 162, 247), 0.16);
+      font-size: 11.5px;
+      color: var(--st-ink);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pv-code {
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(var(--kn-d-side-rgb, 11, 18, 28), var(--kn-code-a, 0.78));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--st-accent);
+    }
+    .pv-composer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(var(--kn-d-surf-rgb, 15, 25, 38), var(--kn-comp-a, 0.68));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      color: var(--st-muted);
+    }
+    .pv-send {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--st-accent);
+      color: #0B121C;
+      font-weight: 600;
+      font-size: 10.5px;
+    }
+    .pv-meta {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 2px;
+    }
+    .pv-kicker { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--st-muted); }
+    .pv-heading { font-size: 16px; font-weight: 600; color: var(--st-ink); line-height: 1.25; }
+    .pv-sub { font-size: 11.5px; color: var(--st-muted); line-height: 1.4; }
+    .pv-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Content Sections — airy single-layer glass cards */
+    .panel.page-mode .sec {
+      width: 100%;
+      max-width: 812px;
+      padding: 16px 18px;
+      gap: 12px;
+      background: var(--st-glass);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--st-border);
+      border-radius: 14px;
+      box-sizing: border-box;
+    }
+    .panel.page-mode .sec-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: var(--st-ink);
+    }
+    .panel.page-mode .hint { font-size: 11.5px; color: var(--st-muted); }
+
+    .panel.page-mode .prof-grid {
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 9px;
+    }
+    .panel.page-mode .profile-card {
+      padding: 11px 13px;
+      gap: 6px;
+      border-radius: 11px;
+      background: var(--st-card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .panel.page-mode .profile-card:hover {
+      border-color: rgba(255, 255, 255, 0.20);
+      background: var(--st-card-hover);
+    }
+    .panel.page-mode .profile-card.active {
+      border-color: var(--st-accent);
+      background: var(--st-accent-a);
+      box-shadow: none;
+    }
+    .panel.page-mode .pname { font-size: 13px; font-weight: 600; color: var(--st-ink); }
+    .panel.page-mode .pdesc { font-size: 11px; color: var(--st-muted); }
+
+    .panel.page-mode .lib-grid {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      max-height: 340px;
+    }
+    .panel.page-mode .lib-item {
+      border-radius: 10px;
+      border-color: rgba(255, 255, 255, 0.12);
+      background: var(--st-card);
+    }
+    .panel.page-mode .lib-item.active {
+      border-color: var(--st-accent);
+      box-shadow: 0 0 0 1px var(--st-accent);
+    }
+
+    .panel.page-mode .btn {
+      padding: 7px 12px; font-size: 12px; font-weight: 500; border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.11);
+      color: var(--st-ink);
+    }
+    .panel.page-mode .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .panel.page-mode .btn.accent,
+    .panel.page-mode .btn.gold,
+    .panel.page-mode .btn.active {
+      background: var(--st-accent-a);
+      border-color: var(--st-accent-b);
+      color: var(--st-accent);
+    }
+    .panel.page-mode .btn.accent:hover:not(:disabled),
+    .panel.page-mode .btn.gold:hover:not(:disabled) {
+      background: rgba(var(--kn-d-pri-rgb, 115, 218, 202), 0.28);
+      color: #fff;
+    }
+    .panel.page-mode .btn.sm { padding: 5px 10px; font-size: 11.5px; }
+
+    .panel.page-mode input[type="text"],
+    .panel.page-mode textarea,
+    .panel.page-mode select {
+      padding: 8px 11px; font-size: 12.5px; border-radius: 9px;
+      background: rgba(0, 0, 0, 0.26);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--st-ink);
+    }
+    .panel.page-mode input[type="text"]:focus,
+    .panel.page-mode textarea:focus,
+    .panel.page-mode select:focus { border-color: var(--st-accent); }
+
+    .panel.page-mode .slider-head { font-size: 12.5px; color: var(--st-ink); }
+    .panel.page-mode .slider-val { color: var(--st-accent); }
+    .panel.page-mode input[type="range"] { background: rgba(255, 255, 255, 0.14); }
+    .panel.page-mode input[type="range"]::-webkit-slider-thumb { background: var(--st-accent); border-color: #0B121C; }
+
+    .panel.page-mode .seg {
+      background: rgba(0, 0, 0, 0.24);
+      border-color: rgba(255, 255, 255, 0.09);
+      padding: 3px;
+    }
+    .panel.page-mode .seg button { font-size: 12px; padding: 6px 10px; color: var(--st-muted); }
+    .panel.page-mode .seg button.active { background: rgba(255, 255, 255, 0.13); color: var(--st-ink); }
+
+    /* Floating compact status pill instead of heavy full-width footer bar */
+    .panel.page-mode .footer {
+      width: fit-content;
+      max-width: 812px;
+      margin: 0 auto 12px;
+      padding: 5px 14px;
+      gap: 14px;
+      border-radius: 999px;
+      background: var(--st-glass-strong);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--st-border);
+      font-size: 11px;
+      color: var(--st-muted);
+    }
+
+    :host-context(body.theme-light) .panel.page-mode,
+    :host-context(html[data-kn-light]) .panel.page-mode {
+      --st-accent: rgb(var(--kn-l-pri-rgb, 28, 107, 120));
+      --st-accent-a: rgba(var(--kn-l-pri-rgb, 28, 107, 120), 0.13);
+      --st-accent-b: rgba(var(--kn-l-pri-rgb, 28, 107, 120), 0.36);
+      --st-glass: rgba(var(--kn-l-over-rgb, 237, 246, 248), 0.66);
+      --st-glass-strong: rgba(var(--kn-l-over-rgb, 237, 246, 248), 0.84);
+      --st-card: rgba(255, 255, 255, 0.50);
+      --st-card-hover: rgba(255, 255, 255, 0.76);
+      --st-border: rgba(var(--kn-l-pri-rgb, 28, 107, 120), 0.18);
+      --st-ink: var(--kl-ink1, #1F3240);
+      --st-muted: var(--kl-ink2, #4E6676);
+    }
+    :host-context(body.theme-light) .panel.page-mode .title,
+    :host-context(html[data-kn-light]) .panel.page-mode .title { text-shadow: none; }
+    :host-context(body.theme-light) .panel.page-mode .pv-canvas,
+    :host-context(html[data-kn-light]) .panel.page-mode .pv-canvas {
+      background: rgba(var(--kn-l-over-rgb, 237, 246, 248), var(--kn-panel-a, 0.42));
+    }
+    :host-context(body.theme-light) .panel.page-mode .pv-ai-card,
+    :host-context(html[data-kn-light]) .panel.page-mode .pv-ai-card {
+      background: rgba(var(--kn-l-surf-rgb, 243, 250, 251), var(--kn-chat-a, 0.65));
+    }
+    :host-context(body.theme-light) .panel.page-mode .pv-composer,
+    :host-context(html[data-kn-light]) .panel.page-mode .pv-composer {
+      background: rgba(var(--kn-l-surf-rgb, 243, 250, 251), var(--kn-comp-a, 0.68));
+    }
+    :host-context(body.theme-light) .panel.page-mode input[type="text"],
+    :host-context(html[data-kn-light]) .panel.page-mode input[type="text"],
+    :host-context(body.theme-light) .panel.page-mode textarea,
+    :host-context(html[data-kn-light]) .panel.page-mode textarea,
+    :host-context(body.theme-light) .panel.page-mode select,
+    :host-context(html[data-kn-light]) .panel.page-mode select {
+      background: rgba(255, 255, 255, 0.65);
+      border-color: rgba(var(--kn-l-pri-rgb, 28, 107, 120), 0.22);
+    }
+    :host-context(body.theme-light) .panel.page-mode .tab.active,
+    :host-context(html[data-kn-light]) .panel.page-mode .tab.active {
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--st-ink);
+    }
   `;
 
   shadow.appendChild(el("style", { text: STUDIO_CSS }));
@@ -1028,7 +1443,26 @@
       renderAll();
     },
   });
-  const saveBtn = el("button", { type: "button", class: "icon-btn primary", text: t("💾 Lưu", "💾 Save") });
+  const peekBtn = el("button", {
+    type: "button",
+    class: "icon-btn",
+    text: t("👁 Xem nền", "👁 Peek"),
+    title: t("Ẩn tạm giao diện để xem hình nền trực tiếp", "Temporarily hide controls to inspect live wallpaper"),
+    onClick: () => {
+      state.peeking = !state.peeking;
+      panel.classList.toggle("peeking", state.peeking);
+    },
+  });
+  const peekExitBtn = el("button", {
+    type: "button",
+    class: "peek-exit-btn",
+    text: t("↩ Quay lại Theme Studio", "↩ Back to Theme Studio"),
+    onClick: () => {
+      state.peeking = false;
+      panel.classList.remove("peeking");
+    },
+  });
+  const saveBtn = el("button", { type: "button", class: "icon-btn primary", text: t("Lưu", "Save") });
   const revertBtn = el("button", { type: "button", class: "icon-btn", text: t("↺ Hoàn tác", "↺ Revert"), title: t("Hủy thay đổi chưa lưu", "Discard unsaved changes") });
   const closeBtn = el("button", { type: "button", class: "icon-btn danger", text: "✕" });
 
@@ -1038,15 +1472,15 @@
       titleBadge,
       modeBadge,
     ]),
-    el("div", { class: "hbtns" }, [langBtn, revertBtn, saveBtn, closeBtn]),
+    el("div", { class: "hbtns" }, [peekBtn, langBtn, revertBtn, saveBtn, closeBtn]),
   ]);
 
   const TABS = [
-    ["profiles", "🎭 Hồ sơ", "🎭 Profiles"],
-    ["wallpaper", "🖼️ Hình nền", "🖼️ Wallpaper"],
-    ["surfaces", "🫧 Kính & Mờ", "🫧 Surfaces"],
-    ["colors", "🎨 Màu & Avatar", "🎨 Colors & Avatars"],
-    ["advanced", "⚙️ Nâng cao", "⚙️ Advanced"],
+    ["profiles", "Hồ sơ", "Profiles"],
+    ["wallpaper", "Hình nền", "Wallpaper"],
+    ["surfaces", "Kính & Mờ", "Surfaces"],
+    ["colors", "Màu & Avatar", "Colors & Avatars"],
+    ["advanced", "Nâng cao", "Advanced"],
   ];
   const tabsBar = el("div", { class: "tabs" });
   const tabBtns = {};
@@ -1075,6 +1509,7 @@
   panel.appendChild(tabsBar);
   panel.appendChild(body);
   panel.appendChild(footer);
+  panel.appendChild(peekExitBtn);
   shadow.appendChild(panel);
   (document.body || document.documentElement).appendChild(host);
 
@@ -1093,7 +1528,9 @@
     modeBadge.textContent = isLightDomMode() ? "☀️ Light" : "🌙 Dark";
     const anyDirty = state.dirty || state.customCssDirty;
     saveBtn.classList.toggle("dirty", anyDirty);
-    saveBtn.textContent = anyDirty ? t("💾 Lưu*", "💾 Save*") : t("💾 Lưu", "💾 Save");
+    saveBtn.textContent = anyDirty ? t("Lưu*", "Save*") : t("Lưu", "Save");
+    peekBtn.textContent = t("👁 Xem nền", "👁 Peek");
+    peekExitBtn.textContent = t("↩ Quay lại Theme Studio", "↩ Back to Theme Studio");
     revertBtn.textContent = t("↺ Hoàn tác", "↺ Revert");
     revertBtn.title = t("Hủy thay đổi chưa lưu", "Discard unsaved changes");
     revertBtn.style.display = anyDirty ? "inline-flex" : "none";
@@ -1136,7 +1573,7 @@
   }
 
   header.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || panel.classList.contains("page-mode")) return;
     if (e.target && typeof e.target.closest === "function" && e.target.closest("button")) return;
     dragging = true;
     dragPointerId = e.pointerId;
@@ -1165,8 +1602,62 @@
     stopHeaderDrag();
     endControlDrag();
   };
+  let pageResizeObserver = null;
+  let observedMainEl = null;
+
+  function findMainPageContainer() {
+    const el = document.querySelector('[data-main-content-body]');
+    if (!el || !el.isConnected) return null;
+    const r = el.getBoundingClientRect();
+    return (r.width > 300 && r.height > 240) ? el : null;
+  }
+
+  function syncPageBounds() {
+    if (!panel.classList.contains("open")) return;
+    const mainEl = findMainPageContainer();
+    if (!mainEl) {
+      panel.classList.remove("page-mode");
+      document.documentElement.toggleAttribute("data-kn-studio-open", false);
+      panel.style.width = "";
+      panel.style.height = "";
+      if (savedPos) applyPos(savedPos.left, savedPos.top);
+      return;
+    }
+    const r = mainEl.getBoundingClientRect();
+    panel.classList.add("page-mode");
+    document.documentElement.toggleAttribute("data-kn-studio-open", true);
+    panel.style.left = Math.round(r.left) + "px";
+    panel.style.top = Math.round(r.top) + "px";
+    panel.style.width = Math.round(r.width) + "px";
+    panel.style.height = Math.round(r.height) + "px";
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+    if (typeof ResizeObserver === "function") {
+      if (!pageResizeObserver) {
+        pageResizeObserver = new ResizeObserver(() => syncPageBounds());
+      }
+      if (observedMainEl !== mainEl) {
+        if (observedMainEl) {
+          try { pageResizeObserver.unobserve(observedMainEl); } catch {}
+        }
+        try { pageResizeObserver.observe(mainEl); } catch {}
+        observedMainEl = mainEl;
+      }
+    }
+  }
+
+  function detachPageObserver() {
+    if (pageResizeObserver) {
+      pageResizeObserver.disconnect();
+      pageResizeObserver = null;
+      observedMainEl = null;
+    }
+  }
+
   const onWindowResize = () => {
-    if (savedPos && panel.classList.contains("open")) applyPos(savedPos.left, savedPos.top);
+    if (!panel.classList.contains("open")) return;
+    if (panel.classList.contains("page-mode")) syncPageBounds();
+    else if (savedPos) applyPos(savedPos.left, savedPos.top);
   };
 
   window.addEventListener("pointermove", onPointerMove);
@@ -1180,7 +1671,8 @@
     panel.classList.add("open");
     host.style.zIndex = "2147483636";
     pill.classList.add("hidden");
-    if (savedPos) applyPos(savedPos.left, savedPos.top);
+    syncPageBounds();
+    updatePillVisibility();
     if (!state.config) {
       await refreshState();
     } else {
@@ -1193,19 +1685,143 @@
 
   function closePanel() {
     stopHeaderDrag();
-    panel.classList.remove("open");
+    clearLiveOnlineWallpaperPreview();
+    detachPageObserver();
+    state.peeking = false;
+    panel.classList.remove("open", "page-mode", "peeking");
+    document.documentElement.toggleAttribute("data-kn-studio-open", false);
+    panel.style.width = "";
+    panel.style.height = "";
     host.style.zIndex = "2147483630";
     updatePillVisibility();
+  }
+
+  const SIDEBAR_BTN_ID = "kn-studio-sidebar-btn";
+  const sidebarMountTimers = [];
+
+  function findNewConversationAnchor() {
+    const sidebars = document.querySelectorAll('[data-testid="conversation-list-sidebar"], div[role="navigation"][aria-label="Sidebar"]');
+    for (const sb of sidebars) {
+      if (!sb || !sb.isConnected) continue;
+      const byTestId = sb.querySelector('[data-testid*="new-conversation"], [data-testid*="new-chat"]');
+      if (byTestId) return byTestId;
+      const btns = sb.querySelectorAll('button, a, [role="button"]');
+      for (const b of btns) {
+        const txt = String(b.textContent || "").replace(/\s+/g, " ").trim();
+        if (/^(?:\+\s*)?(new conversation|new chat|cuộc trò chuyện mới)$/i.test(txt)) {
+          return b;
+        }
+      }
+    }
+    return null;
+  }
+
+  function createSidebarStudioButton() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "15");
+    svg.setAttribute("height", "15");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.flexShrink = "0";
+    svg.style.opacity = "0.86";
+    const p1 = document.createElementNS(ns, "path");
+    p1.setAttribute("d", "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z");
+    svg.appendChild(p1);
+    for (const [cx, cy] of [["13.5", "6.5"], ["17.5", "10.5"], ["6.5", "12.5"], ["8.5", "7.5"]]) {
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", cx);
+      c.setAttribute("cy", cy);
+      c.setAttribute("r", ".9");
+      c.setAttribute("fill", "currentColor");
+      svg.appendChild(c);
+    }
+    const label = document.createElement("span");
+    label.textContent = "Theme Studio";
+    const btn = document.createElement("button");
+    btn.id = SIDEBAR_BTN_ID;
+    btn.type = "button";
+    btn.title = "Theme Studio (Ctrl+Alt+K)";
+    btn.appendChild(svg);
+    btn.appendChild(label);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (panel.classList.contains("open")) closePanel();
+      else openPanel();
+    });
+    return btn;
+  }
+
+  function ensureSidebarStudioButton() {
+    const anchor = findNewConversationAnchor();
+    if (!anchor) return false;
+    let insertAfter = anchor;
+    try {
+      const parent = anchor.parentElement;
+      if (parent) {
+        const ps = getComputedStyle(parent);
+        if (ps.display.includes("flex") && ps.flexDirection === "row") {
+          insertAfter = parent;
+        }
+      }
+    } catch {}
+    let btn = document.getElementById(SIDEBAR_BTN_ID);
+    if (btn && insertAfter.nextElementSibling === btn) return true;
+    if (!btn) btn = createSidebarStudioButton();
+    try {
+      insertAfter.insertAdjacentElement("afterend", btn);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function updatePillVisibility() {
     const cfg = state.draft || state.config;
     const show = !cfg || !cfg.studio || cfg.studio.showTriggerPill !== false;
-    pill.classList.toggle("hidden", !show || panel.classList.contains("open"));
+    const mountedInSidebar = ensureSidebarStudioButton();
+    const sbBtn = document.getElementById(SIDEBAR_BTN_ID);
+    if (sbBtn) {
+      sbBtn.style.display = show ? "" : "none";
+      sbBtn.classList.toggle("active", panel.classList.contains("open"));
+    }
+    pill.classList.toggle("hidden", !show || mountedInSidebar || panel.classList.contains("open"));
     pill.classList.remove("pos-bottom-left", "pos-top-right");
     const pos = cfg && cfg.studio && cfg.studio.pillPosition;
     if (pos === "bottom-left") pill.classList.add("pos-bottom-left");
     else if (pos === "top-right") pill.classList.add("pos-top-right");
+  }
+
+  const onDocumentSidebarClick = (e) => {
+    const target = e && e.target;
+    if (!target || !target.closest) return;
+    if (target.closest('[data-testid="sidebar-toggle"]')) {
+      sidebarMountTimers.push(setTimeout(() => {
+        updatePillVisibility();
+        syncPageBounds();
+      }, 150));
+      return;
+    }
+    // Switching to any other sidebar navigation item / conversation closes Theme Studio page natively
+    if (panel.classList.contains("open") && panel.classList.contains("page-mode")) {
+      const inSidebar = target.closest('[data-testid="conversation-list-sidebar"], div[role="navigation"][aria-label="Sidebar"]');
+      if (inSidebar && !target.closest("#" + SIDEBAR_BTN_ID)) {
+        const navItem = target.closest('a, button, [role="button"], [role="listitem"], [data-project-card="true"]');
+        if (navItem) {
+          closePanel();
+        }
+      }
+    }
+  };
+  document.addEventListener("click", onDocumentSidebarClick, { passive: true, capture: true });
+  for (const delay of [0, 350, 1000, 2200]) {
+    sidebarMountTimers.push(setTimeout(() => updatePillVisibility(), delay));
   }
 
   pill.addEventListener("click", openPanel);
@@ -1496,12 +2112,90 @@
     reader.readAsDataURL(file);
   }
 
+  function clearLiveOnlineWallpaperPreview() {
+    state.wpOnline.liveBg = false;
+    const st = document.getElementById("kn-studio-online-preview");
+    if (st) st.remove();
+  }
+
+  function setLiveOnlineWallpaperPreview(thumbDataUrl) {
+    if (!thumbDataUrl || !/^data:image\//i.test(thumbDataUrl)) {
+      clearLiveOnlineWallpaperPreview();
+      return;
+    }
+    let st = document.getElementById("kn-studio-online-preview");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "kn-studio-online-preview";
+      (document.head || document.documentElement).appendChild(st);
+    }
+    const safeUrl = thumbDataUrl.replace(/["\\\r\n]/g, "");
+    st.textContent = `html::before, html[data-kn-light]::before { background-image: url("${safeUrl}") !important; opacity: 1 !important; }`;
+    state.wpOnline.liveBg = true;
+  }
+
+  async function importImageUrl(rawUrl, target) {
+    const cleanUrl = String(rawUrl || "").trim();
+    if (!cleanUrl) {
+      setStatus(t("Hãy dán link ảnh (hoặc link Pin Pinterest)", "Paste an image URL (or Pinterest Pin link)"), "err");
+      return;
+    }
+    if (state.importingUrl) return;
+    state.importingUrl = true;
+    setStatus(t("Đang tải ảnh từ URL về thư viện...", "Downloading image from URL..."), "busy");
+    try {
+      const data = await sendCommand("import-url", { url: cleanUrl, target, config: state.draft });
+      draftRevision++;
+      clearLiveOnlineWallpaperPreview();
+      state.wpOnline.previewItem = null;
+      state.avOnline.previewItem = null;
+      applyReceivedState(data, { force: true });
+      if (target === "userAvatar" || target === "agentAvatar") state.avUrlInput = "";
+      else state.wpUrlInput = "";
+      setStatus(t("Đã tải ảnh & áp dụng thành công!", "Image downloaded & applied!"), "ok");
+      renderBody();
+    } catch (e) {
+      setStatus(t("Lỗi tải URL: ", "URL import error: ") + e.message, "err");
+    } finally {
+      state.importingUrl = false;
+    }
+  }
+
+  async function runOnlineSearch(bucketKey, source, query, page = 1) {
+    const bucket = state[bucketKey];
+    if (!bucket || bucket.loading) return;
+    bucket.open = true;
+    if (source) bucket.source = source;
+    bucket.query = String(query !== undefined ? query : bucket.query || "");
+    bucket.page = Math.max(1, Number(page) || 1);
+    bucket.loading = true;
+    bucket.error = "";
+    renderBody();
+    try {
+      const data = await sendCommand("search-online", {
+        source: source || bucket.source || "wallhaven",
+        query: bucket.query,
+        page: bucket.page,
+      });
+      bucket.items = (data && Array.isArray(data.items)) ? data.items : [];
+      bucket.hasMore = Boolean(data && data.hasMore);
+      if (!bucket.items.length) {
+        bucket.error = t("Không tìm thấy ảnh phù hợp.", "No matching images found.");
+      }
+    } catch (e) {
+      bucket.error = t("Lỗi kết nối kho online: ", "Online search error: ") + e.message;
+    } finally {
+      bucket.loading = false;
+      renderBody();
+    }
+  }
+
   function formatAssetLabel(val) {
     if (!val || isNoneAsset(val)) return t("Đã tắt", "Disabled");
     if (val === "SAME") return t("Dùng chung Dark", "Same as Dark");
     if (val === "KEEP_EMBEDDED") return t("Ảnh nhúng mặc định", "Built-in embedded");
     if (val === "SVG_STAR") return t("Sao 4 cánh SVG", "4-Point Star SVG");
-    if (String(val).startsWith("library:")) return String(val).slice("library:".length);
+    if (/^(wallpaper:|avatar:|library:)/.test(String(val))) return String(val).replace(/^(wallpaper:|avatar:|library:)/, "");
     return String(val);
   }
 
@@ -1550,7 +2244,7 @@
   // --- Tab Renderers ---
   function renderProfilesTab(d) {
     const now = Date.now();
-    const list = el("div", { class: "grid2" });
+    const list = el("div", { class: "grid2 prof-grid" });
     for (const p of state.profiles) {
       const active = d.activeProfile === p.id;
       const card = el("div", {
@@ -1754,12 +2448,13 @@
       }));
     }
 
-    // Library Grid
+    // Wallpaper Library Grid (strictly wallpapers, separated from avatar icons)
+    const wpLibrary = state.library.filter((x) => x.kind !== "avatar");
     const libGrid = el("div", { class: "lib-grid" });
-    if (!state.library.length) {
-      libGrid.appendChild(el("div", { style: { gridColumn: "1 / -1", color: "#8A8980", textAlign: "center", padding: "8px" }, text: t("Chưa có ảnh nào trong thư viện.", "No images in library yet.") }));
+    if (!wpLibrary.length) {
+      libGrid.appendChild(el("div", { style: { gridColumn: "1 / -1", color: "#8A8980", textAlign: "center", padding: "8px" }, text: t("Chưa có hình nền nào trong thư viện.", "No wallpapers in library yet.") }));
     } else {
-      for (const item of state.library) {
+      for (const item of wpLibrary) {
         const thumbUrl = state.thumbs[item.id];
         const card = el("div", {
           class: "lib-item" + (currentVal === item.id ? " active" : ""),
@@ -1851,6 +2546,174 @@
     const normalizedScrim = fx.scrimStyle === "uniform" ? "solid" : (fx.scrimStyle || "directional");
     scrimSel.value = normalizedScrim;
 
+    // URL / Pinterest quick import for wallpaper
+    const wpUrlInp = el("input", {
+      type: "text",
+      class: "txt",
+      value: state.wpUrlInput,
+      placeholder: t("Dán link ảnh / Pinterest (i.pinimg.com, pin.it)...", "Paste image / Pinterest URL..."),
+      onInput: (e) => { state.wpUrlInput = e.target.value; },
+      onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); void importImageUrl(state.wpUrlInput, targetField); } },
+    });
+    const wpUrlRow = el("div", { class: "row", style: { marginTop: "2px" } }, [
+      wpUrlInp,
+      el("button", {
+        type: "button",
+        class: "btn accent sm",
+        text: t("⬇️ Tải URL", "⬇️ Import"),
+        onClick: () => void importImageUrl(state.wpUrlInput, targetField),
+      }),
+    ]);
+
+    // Online Wallpaper Explorer (Wallhaven 4K)
+    const wpOnline = state.wpOnline;
+    const wpOnlineSectionChildren = [
+      el("div", { class: "sec-title" }, [
+        t("🌐 Kho ảnh nền Online (Wallhaven 4K)", "🌐 Online Wallpapers (Wallhaven 4K)"),
+        el("button", {
+          type: "button",
+          class: "btn sm" + (wpOnline.open ? " active" : ""),
+          text: wpOnline.open ? t("Thu gọn", "Hide") : t("Mở kho", "Browse"),
+          onClick: () => {
+            wpOnline.open = !wpOnline.open;
+            if (wpOnline.open && !wpOnline.items.length && !wpOnline.loading) {
+              void runOnlineSearch("wpOnline", "wallhaven", wpOnline.query, 1);
+            } else {
+              renderBody();
+            }
+          },
+        }),
+      ]),
+    ];
+    if (wpOnline.open) {
+      const qInp = el("input", {
+        type: "text",
+        class: "txt",
+        value: wpOnline.query,
+        placeholder: t("Từ khóa (anime, sakura, cyberpunk, minimal)...", "Search (anime, sakura, cyberpunk)..."),
+        onInput: (e) => { wpOnline.query = e.target.value; },
+        onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); void runOnlineSearch("wpOnline", "wallhaven", wpOnline.query, 1); } },
+      });
+      const wpTags = ["anime", "sakura", "cyberpunk", "minimal", "lo-fi", "pixel art"];
+      const tagRow = el("div", { class: "row", style: { flexWrap: "wrap", gap: "4px" } }, wpTags.map((tag) =>
+        el("button", {
+          type: "button",
+          class: "btn sm" + (wpOnline.query.toLowerCase() === tag ? " active" : ""),
+          style: { flex: "0 0 auto", padding: "3px 7px", fontSize: "10.5px" },
+          text: tag,
+          onClick: () => void runOnlineSearch("wpOnline", "wallhaven", tag, 1),
+        })
+      ));
+      const onlineGrid = el("div", { class: "lib-grid" });
+      if (wpOnline.loading) {
+        onlineGrid.appendChild(el("div", { style: { gridColumn: "1 / -1", color: "#A3B8EF", textAlign: "center", padding: "10px" }, text: t("⏳ Đang tải ảnh từ Wallhaven...", "⏳ Loading from Wallhaven...") }));
+      } else if (wpOnline.error) {
+        onlineGrid.appendChild(el("div", { style: { gridColumn: "1 / -1", color: "#E46876", textAlign: "center", padding: "8px", fontSize: "11px" }, text: wpOnline.error }));
+      } else if (wpOnline.items.length) {
+        for (const item of wpOnline.items) {
+          const isSelected = Boolean(wpOnline.previewItem && wpOnline.previewItem.id === item.id);
+          onlineGrid.appendChild(el("div", {
+            class: "lib-item" + (isSelected ? " active" : ""),
+            title: `${item.title} — ${t("Bấm để xem trước", "Click to preview")}`,
+            onClick: () => {
+              wpOnline.previewItem = item;
+              if (wpOnline.liveBg && item.thumb) setLiveOnlineWallpaperPreview(item.thumb);
+              renderBody();
+            },
+          }, [
+            item.thumb
+              ? el("img", { src: item.thumb, alt: item.title })
+              : el("div", { class: "lib-fallback", text: item.title }),
+          ]));
+        }
+      }
+      wpOnlineSectionChildren.push(
+        el("div", { class: "row" }, [
+          qInp,
+          el("button", {
+            type: "button",
+            class: "btn accent sm",
+            text: t("🔍 Tìm", "🔍 Search"),
+            onClick: () => void runOnlineSearch("wpOnline", "wallhaven", wpOnline.query, 1),
+          }),
+        ]),
+        tagRow
+      );
+      if (wpOnline.previewItem) {
+        const pItem = wpOnline.previewItem;
+        wpOnlineSectionChildren.push(el("div", {
+          style: {
+            border: "1px solid rgba(163, 184, 239, 0.35)",
+            borderRadius: "10px",
+            padding: "8px",
+            background: "rgba(15, 25, 38, 0.72)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+          },
+        }, [
+          el("div", { class: "row", style: { justifyContent: "space-between" } }, [
+            el("span", { style: { fontSize: "11px", color: "#E1EEF4", fontWeight: "600" }, text: t("👁️ Xem trước hình nền", "👁️ Wallpaper Preview") + (pItem.title ? ` (${pItem.title})` : "") }),
+            el("button", {
+              type: "button",
+              class: "btn sm",
+              style: { flex: "0 0 auto", padding: "2px 7px" },
+              text: "✕",
+              onClick: () => {
+                wpOnline.previewItem = null;
+                clearLiveOnlineWallpaperPreview();
+                renderBody();
+              },
+            }),
+          ]),
+          pItem.thumb
+            ? el("img", {
+                src: pItem.thumb,
+                alt: pItem.title,
+                style: { width: "100%", maxHeight: "170px", objectFit: "cover", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.12)" },
+              })
+            : el("div", { class: "hint", text: pItem.url }),
+          el("div", { class: "grid2" }, [
+            el("button", {
+              type: "button",
+              class: "btn sm" + (wpOnline.liveBg ? " active" : ""),
+              text: wpOnline.liveBg ? t("↩️ Tắt xem thử nền", "↩️ Stop Live Preview") : t("👁️ Ướm thử lên app", "👁️ Try Live on App"),
+              onClick: () => {
+                if (wpOnline.liveBg) clearLiveOnlineWallpaperPreview();
+                else if (pItem.thumb) setLiveOnlineWallpaperPreview(pItem.thumb);
+                renderBody();
+              },
+            }),
+            el("button", {
+              type: "button",
+              class: "btn accent sm",
+              text: t("⬇️ Tải bản nét & Lưu", "⬇️ Download & Apply"),
+              onClick: () => void importImageUrl(pItem.url, targetField),
+            }),
+          ]),
+        ]));
+      }
+      wpOnlineSectionChildren.push(onlineGrid);
+      if (wpOnline.items.length && !wpOnline.loading) {
+        wpOnlineSectionChildren.push(el("div", { class: "grid2" }, [
+          el("button", {
+            type: "button",
+            class: "btn sm",
+            disabled: wpOnline.page <= 1,
+            text: t("← Trang trước", "← Prev"),
+            onClick: () => void runOnlineSearch("wpOnline", "wallhaven", wpOnline.query, Math.max(1, wpOnline.page - 1)),
+          }),
+          el("button", {
+            type: "button",
+            class: "btn sm",
+            disabled: !wpOnline.hasMore,
+            text: t(`Trang ${wpOnline.page + 1} →`, `Page ${wpOnline.page + 1} →`),
+            onClick: () => void runOnlineSearch("wpOnline", "wallhaven", wpOnline.query, wpOnline.page + 1),
+          }),
+        ]));
+      }
+    }
+
     body.appendChild(el("div", { class: "sec" }, [
       seg,
       el("div", { class: "row" }, [
@@ -1859,12 +2722,16 @@
       ]),
       dropzone,
       el("div", { class: isLightTab ? "grid3" : "grid2" }, wpBtns),
+      wpUrlRow,
+      el("div", { class: "hint", text: t("💡 Mẹo: Copy ảnh trên Pinterest/web rồi bấm Ctrl+V ngay tại đây để dán nền tức thì.", "💡 Tip: Copy any image on Pinterest/web and press Ctrl+V here to apply instantly.") }),
     ]));
 
     body.appendChild(el("div", { class: "sec" }, [
-      el("div", { class: "sec-title" }, [t("Thư viện ảnh nhanh", "Asset Library"), el("span", { text: t(`${state.library.length} ảnh`, `${state.library.length} items`) })]),
+      el("div", { class: "sec-title" }, [t("Thư viện hình nền", "Wallpaper Library"), el("span", { text: t(`${wpLibrary.length} ảnh`, `${wpLibrary.length} items`) })]),
       libGrid,
     ]));
+
+    body.appendChild(el("div", { class: "sec" }, wpOnlineSectionChildren));
 
     body.appendChild(el("div", { class: "sec" }, [
       el("div", { class: "sec-title" }, [
@@ -2131,6 +2998,270 @@
         }),
       ]),
     ];
+
+    // Avatar / Icon Library Grid (separated from Wallpapers)
+    const avLibrary = state.library.filter((x) => x.kind === "avatar");
+    const activeAvSpec = state.avatarLibTarget === "agentAvatar" ? agentAvSpec : userAvSpec;
+    const avTargetSeg = el("div", { class: "seg", style: { marginTop: "4px" } }, [
+      el("button", {
+        type: "button",
+        class: state.avatarLibTarget === "userAvatar" ? "active" : "",
+        text: t("👤 Gắn cho User", "👤 Apply to User"),
+        onClick: () => { state.avatarLibTarget = "userAvatar"; renderBody(); },
+      }),
+      el("button", {
+        type: "button",
+        class: state.avatarLibTarget === "agentAvatar" ? "active" : "",
+        text: t("✦ Gắn cho Agent", "✦ Apply to Agent"),
+        onClick: () => { state.avatarLibTarget = "agentAvatar"; renderBody(); },
+      }),
+    ]);
+    const avLibGrid = el("div", { class: "lib-grid" });
+    if (!avLibrary.length) {
+      avLibGrid.appendChild(el("div", {
+        style: { gridColumn: "1 / -1", color: "#8A8980", textAlign: "center", padding: "8px" },
+        text: t("Chưa có ảnh icon/avatar nào.", "No avatar/icon images yet."),
+      }));
+    } else {
+      for (const item of avLibrary) {
+        const thumbUrl = state.thumbs[item.id];
+        const avCard = el("div", {
+          class: "lib-item" + (activeAvSpec === item.id ? " active" : ""),
+          title: `${item.filename} (${Math.round(item.size / 1024)} KB)`,
+          onClick: () => {
+            if (state.avatarLibTarget === "agentAvatar") {
+              d.agentAvatar = d.agentAvatar || {};
+              d.agentAvatar.image = item.id;
+              av.agentVisible = true;
+            } else {
+              d.userAvatar = item.id;
+              av.userVisible = true;
+            }
+            commitDraft({ isCommit: true, forceDisk: true });
+            renderBody();
+          },
+        }, [
+          thumbUrl
+            ? el("img", { src: thumbUrl, alt: item.filename })
+            : el("div", { class: "lib-fallback", text: item.filename }),
+          el("button", {
+            type: "button",
+            class: "lib-del",
+            text: "✕",
+            title: t("Xóa khỏi thư viện icon", "Remove from icon library"),
+            onClick: async (e) => {
+              e.stopPropagation();
+              try {
+                const data = await sendCommand("delete-library-asset", { assetId: item.id, config: state.draft });
+                draftRevision++;
+                applyReceivedState(data, { force: true });
+                setStatus(t("Đã xóa icon khỏi thư viện", "Removed icon from library"), "ok");
+              } catch (err) {
+                setStatus(t("Lỗi xóa icon: ", "Delete error: ") + err.message, "err");
+              }
+            },
+          }),
+        ]);
+        avLibGrid.appendChild(avCard);
+      }
+    }
+    const avUrlInp = el("input", {
+      type: "text",
+      class: "txt",
+      value: state.avUrlInput,
+      placeholder: t("Dán link icon/avatar hoặc link Pinterest...", "Paste avatar / Pinterest URL..."),
+      onInput: (e) => { state.avUrlInput = e.target.value; },
+      onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); void importImageUrl(state.avUrlInput, state.avatarLibTarget); } },
+    });
+    const avUrlRow = el("div", { class: "row", style: { marginTop: "2px" } }, [
+      avUrlInp,
+      el("button", {
+        type: "button",
+        class: "btn accent sm",
+        text: t("⬇️ Tải URL", "⬇️ Import"),
+        onClick: () => void importImageUrl(state.avUrlInput, state.avatarLibTarget),
+      }),
+    ]);
+
+    // Online Cute Avatar / Icon Explorer (Nekos.best & Iconify Fluent Emoji)
+    const avOnline = state.avOnline;
+    const avOnlineNodes = [
+      el("div", { class: "sec-title", style: { marginTop: "6px" } }, [
+        t("🌐 Kho Icon / Avatar Cute Online", "🌐 Online Cute Avatars & Icons"),
+        el("button", {
+          type: "button",
+          class: "btn sm" + (avOnline.open ? " active" : ""),
+          text: avOnline.open ? t("Thu gọn", "Hide") : t("Mở kho", "Browse"),
+          onClick: () => {
+            avOnline.open = !avOnline.open;
+            if (avOnline.open && !avOnline.items.length && !avOnline.loading) {
+              void runOnlineSearch("avOnline", avOnline.source, avOnline.query, 1);
+            } else {
+              renderBody();
+            }
+          },
+        }),
+      ]),
+    ];
+    if (avOnline.open) {
+      const srcSeg = el("div", { class: "seg" }, [
+        el("button", {
+          type: "button",
+          class: avOnline.source === "nekos" ? "active" : "",
+          text: t("🐱 Anime Cute (Nekos)", "🐱 Cute Anime (Nekos)"),
+          onClick: () => void runOnlineSearch("avOnline", "nekos", "neko", 1),
+        }),
+        el("button", {
+          type: "button",
+          class: avOnline.source === "iconify" ? "active" : "",
+          text: t("✨ Emoji Cute (Iconify)", "✨ Cute Emoji (Iconify)"),
+          onClick: () => void runOnlineSearch("avOnline", "iconify", avOnline.source === "iconify" ? avOnline.query : "cat", 1),
+        }),
+      ]);
+      const avQInp = el("input", {
+        type: "text",
+        class: "txt",
+        value: avOnline.query,
+        placeholder: avOnline.source === "nekos"
+          ? t("Loại: neko, kitsune, waifu, husbando", "Category: neko, kitsune, waifu")
+          : t("Tìm emoji: cat, sakura, star, ghost, bunny...", "Search emoji: cat, sakura, star, ghost..."),
+        onInput: (e) => { avOnline.query = e.target.value; },
+        onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); void runOnlineSearch("avOnline", avOnline.source, avOnline.query, 1); } },
+      });
+      const avTags = avOnline.source === "nekos"
+        ? ["neko", "kitsune", "waifu", "husbando"]
+        : ["cat", "sakura", "star", "ghost", "rabbit", "sparkle", "heart"];
+      const avTagRow = el("div", { class: "row", style: { flexWrap: "wrap", gap: "4px" } }, avTags.map((tag) =>
+        el("button", {
+          type: "button",
+          class: "btn sm" + (avOnline.query.toLowerCase() === tag ? " active" : ""),
+          style: { flex: "0 0 auto", padding: "3px 7px", fontSize: "10.5px" },
+          text: tag,
+          onClick: () => void runOnlineSearch("avOnline", avOnline.source, tag, 1),
+        })
+      ));
+      const avOnlineGrid = el("div", { class: "lib-grid" });
+      if (avOnline.loading) {
+        avOnlineGrid.appendChild(el("div", { style: { gridColumn: "1 / -1", color: "#A3B8EF", textAlign: "center", padding: "10px" }, text: t("⏳ Đang tải icon/avatar cute...", "⏳ Loading cute icons...") }));
+      } else if (avOnline.error) {
+        avOnlineGrid.appendChild(el("div", { style: { gridColumn: "1 / -1", color: "#E46876", textAlign: "center", padding: "8px", fontSize: "11px" }, text: avOnline.error }));
+      } else if (avOnline.items.length) {
+        for (const item of avOnline.items) {
+          const isSelected = Boolean(avOnline.previewItem && avOnline.previewItem.id === item.id);
+          avOnlineGrid.appendChild(el("div", {
+            class: "lib-item" + (isSelected ? " active" : ""),
+            title: `${item.title} — ${t("Bấm để xem trước", "Click to preview")}`,
+            onClick: () => {
+              avOnline.previewItem = item;
+              renderBody();
+            },
+          }, [
+            item.thumb
+              ? el("img", { src: item.thumb, alt: item.title, style: avOnline.source === "iconify" ? { objectFit: "contain", padding: "6px" } : {} })
+              : el("div", { class: "lib-fallback", text: item.title }),
+          ]));
+        }
+      }
+      avOnlineNodes.push(
+        srcSeg,
+        el("div", { class: "row" }, [
+          avQInp,
+          el("button", {
+            type: "button",
+            class: "btn accent sm",
+            text: avOnline.source === "nekos" ? t("🎲 Đổi mẫu", "🎲 Refresh") : t("🔍 Tìm", "🔍 Search"),
+            onClick: () => void runOnlineSearch("avOnline", avOnline.source, avOnline.query, avOnline.page + 1),
+          }),
+        ]),
+        avTagRow
+      );
+      if (avOnline.previewItem) {
+        const pItem = avOnline.previewItem;
+        avOnlineNodes.push(el("div", {
+          style: {
+            border: "1px solid rgba(163, 184, 239, 0.35)",
+            borderRadius: "10px",
+            padding: "8px",
+            background: "rgba(15, 25, 38, 0.72)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "6px",
+          },
+        }, [
+          el("div", { class: "row", style: { justifyContent: "space-between" } }, [
+            el("span", { style: { fontSize: "11px", color: "#E1EEF4", fontWeight: "600" }, text: t("👁️ Xem trước Icon / Avatar", "👁️ Icon / Avatar Preview") + (pItem.title ? ` (${pItem.title})` : "") }),
+            el("button", {
+              type: "button",
+              class: "btn sm",
+              style: { flex: "0 0 auto", padding: "2px 7px" },
+              text: "✕",
+              onClick: () => {
+                avOnline.previewItem = null;
+                renderBody();
+              },
+            }),
+          ]),
+          el("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", padding: "4px 0" } }, [
+            pItem.thumb
+              ? el("img", {
+                  src: pItem.thumb,
+                  alt: pItem.title,
+                  style: {
+                    width: "96px",
+                    height: "96px",
+                    objectFit: avOnline.source === "iconify" ? "contain" : "cover",
+                    borderRadius: "16px",
+                    border: "1px solid rgba(255,255,255,0.16)",
+                    background: "rgba(0,0,0,0.22)",
+                    padding: avOnline.source === "iconify" ? "8px" : "0",
+                  },
+                })
+              : el("div", { class: "hint", text: pItem.title }),
+            pItem.thumb
+              ? el("img", {
+                  src: pItem.thumb,
+                  alt: pItem.title,
+                  style: {
+                    width: "44px",
+                    height: "44px",
+                    objectFit: avOnline.source === "iconify" ? "contain" : "cover",
+                    borderRadius: "50%",
+                    border: "1.5px solid rgba(115, 218, 202, 0.65)",
+                    background: "rgba(0,0,0,0.22)",
+                    padding: avOnline.source === "iconify" ? "4px" : "0",
+                  },
+                })
+              : null,
+          ]),
+          el("div", { class: "grid2" }, [
+            el("button", {
+              type: "button",
+              class: "btn accent sm",
+              text: t("⬇️ Gắn cho User", "⬇️ Apply to User"),
+              onClick: () => void importImageUrl(pItem.url, "userAvatar"),
+            }),
+            el("button", {
+              type: "button",
+              class: "btn accent sm",
+              text: t("⬇️ Gắn cho Agent", "⬇️ Apply to Agent"),
+              onClick: () => void importImageUrl(pItem.url, "agentAvatar"),
+            }),
+          ]),
+        ]));
+      }
+      avOnlineNodes.push(avOnlineGrid);
+    }
+
+    avChildren.push(
+      el("div", { class: "sec-title", style: { marginTop: "6px" } }, [
+        t("Thư viện Icon / Avatar", "Avatar & Icon Library"),
+        el("span", { text: t(`${avLibrary.length} ảnh`, `${avLibrary.length} items`) }),
+      ]),
+      avTargetSeg,
+      avUrlRow,
+      avLibGrid,
+      ...avOnlineNodes
+    );
 
     if (agentAvSpec === "SVG_STAR") {
       d.agentAvatar.bgStops = Array.isArray(d.agentAvatar.bgStops) && d.agentAvatar.bgStops.length >= 3
@@ -2439,6 +3570,90 @@
     ]));
   }
 
+  function buildLivePreviewHero(d) {
+    if (!panel.classList.contains("page-mode")) return null;
+    const isLight = isLightDomMode();
+    const pal = isLight ? (d.light || {}) : (d.dark || {});
+    const av = d.avatars || {};
+    const avRad = av.shape === "circle" ? "999px" : (av.shape === "square" ? "4px" : "7px");
+    const uThumb = d.userAvatar && !isNoneAsset(d.userAvatar) ? state.thumbs[d.userAvatar] : null;
+    const aThumb = d.agentAvatar && d.agentAvatar.image && !isNoneAsset(d.agentAvatar.image) ? state.thumbs[d.agentAvatar.image] : null;
+    const profObj = (state.profiles || []).find((p) => p.id === d.activeProfile);
+    const profName = profObj ? profObj.name : (d.activeProfile || d.preset || "Custom");
+
+    if (!state.showPreview) {
+      return el("div", { class: "pv-hero collapsed" }, [
+        el("span", { class: "hint", text: t(`Xem trước trực tiếp đang thu gọn (${profName})`, `Live preview collapsed (${profName})`) }),
+        el("button", {
+          type: "button",
+          class: "btn sm",
+          text: t("Hiện xem trước", "Show Preview"),
+          onClick: () => { state.showPreview = true; renderBody(); },
+        }),
+      ]);
+    }
+
+    const userAvNode = el("div", { class: "pv-av", style: { borderRadius: avRad } }, [
+      uThumb ? el("img", { src: uThumb, alt: "User" }) : "U",
+    ]);
+    const aiAvNode = el("div", { class: "pv-av", style: { borderRadius: avRad } }, [
+      aThumb ? el("img", { src: aThumb, alt: "AI" }) : "A",
+    ]);
+
+    const swatches = el("div", { class: "swatches" }, [
+      pal.sidebarBg || pal.bg || "#0B121C",
+      pal.surface || "#0F1926",
+      pal.primary || "#73DACA",
+      pal.blue || "#7AA2F7",
+      pal.accent || "#F7768E",
+    ].map((c) => el("span", { class: "sw", style: { background: c } })));
+
+    return el("div", { class: "pv-hero" }, [
+      el("div", { class: "pv-canvas" }, [
+        el("div", { class: "pv-msg-row user" }, [
+          el("div", { class: "pv-user-bubble", text: t("Kéo thanh trượt để xem khung chat đổi theo!", "Drag sliders to see live chat surfaces!") }),
+          userAvNode,
+        ]),
+        el("div", { class: "pv-msg-row" }, [
+          aiAvNode,
+          el("div", { class: "pv-ai-card" }, [
+            el("span", { text: t("Đây là xem trước trực tiếp kính mờ, bo góc, màu nhấn & avatar.", "Live preview of glass blur, radius, accent & avatars.") }),
+            el("div", { class: "pv-code", text: "theme.apply({ glass: 'live', sync: 60fps });" }),
+          ]),
+        ]),
+        el("div", { class: "pv-composer" }, [
+          el("span", { text: t("Khung nhập tin nhắn (Composer)...", "Chat composer preview...") }),
+          el("span", { class: "pv-send", text: "Send" }),
+        ]),
+      ]),
+      el("div", { class: "pv-meta" }, [
+        el("div", { style: { display: "flex", flexDirection: "column", gap: "4px" } }, [
+          el("span", { class: "pv-kicker", text: t("Xem trước trực tiếp", "Live Preview") }),
+          el("span", { class: "pv-heading", text: profName }),
+          el("span", { class: "pv-sub", text: t("Hình nền hiển thị trực tiếp phía sau trang. Mọi thay đổi kính mờ, bo góc & màu sắc cập nhật ngay ở khung bên trái.", "Wallpaper shows live behind this page. Glass, radius & color edits update instantly on the left.") }),
+        ]),
+        swatches,
+        el("div", { class: "pv-actions" }, [
+          el("button", {
+            type: "button",
+            class: "btn sm accent",
+            text: t("👁 Xem nền trống", "👁 Peek Wallpaper"),
+            onClick: () => {
+              state.peeking = true;
+              panel.classList.add("peeking");
+            },
+          }),
+          el("button", {
+            type: "button",
+            class: "btn sm",
+            text: t("Thu gọn", "Hide"),
+            onClick: () => { state.showPreview = false; renderBody(); },
+          }),
+        ]),
+      ]),
+    ]);
+  }
+
   function renderBody() {
     const sameTab = lastRenderedTab === state.activeTab;
     const prevScroll = sameTab ? body.scrollTop : 0;
@@ -2452,6 +3667,8 @@
       body.appendChild(el("div", { style: { textAlign: "center", padding: "30px", color: "#CFC8A3" }, text: t("Đang tải dữ liệu Theme Studio...", "Loading Theme Studio...") }));
       return;
     }
+    const hero = buildLivePreviewHero(d);
+    if (hero) body.appendChild(hero);
     if (state.activeTab === "profiles") renderProfilesTab(d);
     else if (state.activeTab === "wallpaper") renderWallpaperTab(d);
     else if (state.activeTab === "surfaces") renderSurfacesTab(d);
@@ -2622,6 +3839,27 @@
     });
   }
 
+  // Global Ctrl+V image paste support while Studio panel is open (e.g. Copy image on Pinterest -> Ctrl+V)
+  const onWindowPaste = (e) => {
+    if (!panel.classList.contains("open")) return;
+    const dt = e.clipboardData;
+    if (!dt || !dt.items) return;
+    let imgFile = null;
+    for (const item of dt.items) {
+      if (item && item.kind === "file" && String(item.type || "").startsWith("image/")) {
+        imgFile = item.getAsFile();
+        if (imgFile) break;
+      }
+    }
+    if (!imgFile) return;
+    e.preventDefault();
+    const target = state.activeTab === "colors"
+      ? state.avatarLibTarget
+      : (state.wpModeTab === "light" ? "wallpaperLight" : "wallpaper");
+    void uploadDroppedFile(imgFile, target);
+  };
+  window.addEventListener("paste", onWindowPaste);
+
   // Initial sync of pill visibility
   sendCommand("get-state").then((data) => applyReceivedState(data, { force: true })).catch(() => {});
 
@@ -2637,6 +3875,7 @@
       }
       pending.clear();
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("paste", onWindowPaste);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerCancel);
@@ -2667,7 +3906,15 @@
         bodyObserver.disconnect();
         bodyObserver = null;
       }
+      clearLiveOnlineWallpaperPreview();
+      detachPageObserver();
       clearLiveDomOverrides();
+      document.removeEventListener("click", onDocumentSidebarClick, { capture: true });
+      while (sidebarMountTimers.length) clearTimeout(sidebarMountTimers.pop());
+      try {
+        const sbBtn = document.getElementById(SIDEBAR_BTN_ID);
+        if (sbBtn) sbBtn.remove();
+      } catch {}
       try { host.remove(); } catch {}
       delete window.__knStudio;
       delete window.__knStudioReceive;

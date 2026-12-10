@@ -3343,7 +3343,7 @@ function ensureThemeDirWatch(themeDir) {
             if (norm === "studio.js") studioChanged = true;
             else if (norm === "custom.css") { cssChanged = true; stateChanged = true; }
             else if (norm.endsWith(".css")) cssChanged = true;
-            else if (norm === "kanagawa.config.json" || norm.startsWith("profiles/") || norm.startsWith("assets/library/")) stateChanged = true;
+            else if (norm === "kanagawa.config.json" || norm.startsWith("profiles/") || norm.startsWith("assets/library/") || norm.startsWith("assets/wallpapers/") || norm.startsWith("assets/avatars/")) stateChanged = true;
             else return;
             clearTimeout(themeReloadDebounce);
             themeReloadDebounce = setTimeout(async () => {
@@ -3387,10 +3387,20 @@ function ensureThemeDirWatch(themeDir) {
 
 function makeStudioThumb(themeDir, builder, id) {
     try {
-        const filename = String(id || "").replace(/^library:/, "").replace(/[\\/]/g, "");
-        if (!filename) return "";
-        const fullPath = path.join(themeDir, "assets", "library", filename);
-        if (!fs.existsSync(fullPath)) return "";
+        let fullPath = "";
+        if (builder && typeof builder.resolveAssetSpec === "function") {
+            const spec = builder.resolveAssetSpec(themeDir, id);
+            if (spec && spec.kind === "file" && spec.path) fullPath = spec.path;
+        }
+        if (!fullPath) {
+            const filename = String(id || "").replace(/^(wallpaper:|avatar:|library:)/, "").replace(/[\\/]/g, "");
+            if (!filename) return "";
+            for (const sub of ["wallpapers", "avatars", "library"]) {
+                const candidate = path.join(themeDir, "assets", sub, filename);
+                if (fs.existsSync(candidate)) { fullPath = candidate; break; }
+            }
+        }
+        if (!fullPath || !fs.existsSync(fullPath)) return "";
         try {
             const img = electron_1.nativeImage.createFromPath(fullPath);
             if (img && !img.isEmpty()) {
@@ -3544,21 +3554,23 @@ async function handleStudioMessage(win, wc, rawMsg) {
                 return;
             }
             const prefix = target === "wallpaperLight" ? "wp-light" : target === "userAvatar" ? "user" : target === "agentAvatar" ? "agent" : "wp";
+            const category = (target === "userAvatar" || target === "agentAvatar") ? "avatars" : "wallpapers";
             markInternalWrite();
-            const libRef = builder.importAssetToLibrary(themeDir, picked.filePaths[0], prefix);
+            const libRef = builder.importAssetToLibrary(themeDir, picked.filePaths[0], prefix, category);
             const baseCfg = (parsed.config && typeof parsed.config === "object" && !Array.isArray(parsed.config))
                 ? builder.mergeConfig(parsed.config)
                 : readCurrentThemeConfig(themeDir, builder);
             assignImageTarget(baseCfg, target, libRef);
             const res = builder.applyThemeConfig(themeDir, baseCfg);
             await broadcastThemeCssRefresh();
-            const libFile = libRef.replace(/^library:/, "");
+            const resolvedRef = typeof builder.resolveAssetSpec === "function" ? builder.resolveAssetSpec(themeDir, libRef) : null;
+            const relAsset = (resolvedRef && resolvedRef.relPath) || path.join("assets", category, libRef.replace(/^(wallpaper:|avatar:|library:)/, ""));
             mirrorToRepo(themeDir, [
                 "kanagawa.config.json",
                 "kanagawa.css",
                 "loading.html",
                 "custom.css",
-                path.join("assets", "library", libFile),
+                relAsset,
             ]);
             markInternalWrite();
             const thumb = makeStudioThumb(themeDir, builder, libRef);
@@ -3630,21 +3642,23 @@ async function handleStudioMessage(win, wc, rawMsg) {
                 reply(false, "Only image data URLs are supported");
                 return;
             }
+            const uploadCat = (entry.target === "userAvatar" || entry.target === "agentAvatar") ? "avatars" : "wallpapers";
             markInternalWrite();
-            const libRef = builder.saveDataUrlToLibrary(themeDir, fullDataUrl, entry.filename);
+            const libRef = builder.saveDataUrlToLibrary(themeDir, fullDataUrl, entry.filename, uploadCat);
             const baseCfg = entry.baseConfig
                 ? builder.mergeConfig(entry.baseConfig)
                 : readCurrentThemeConfig(themeDir, builder);
             assignImageTarget(baseCfg, entry.target, libRef);
             const res = builder.applyThemeConfig(themeDir, baseCfg);
             await broadcastThemeCssRefresh();
-            const libFile = libRef.replace(/^library:/, "");
+            const resolvedRef = typeof builder.resolveAssetSpec === "function" ? builder.resolveAssetSpec(themeDir, libRef) : null;
+            const relAsset = (resolvedRef && resolvedRef.relPath) || path.join("assets", uploadCat, libRef.replace(/^(wallpaper:|avatar:|library:)/, ""));
             mirrorToRepo(themeDir, [
                 "kanagawa.config.json",
                 "kanagawa.css",
                 "loading.html",
                 "custom.css",
-                path.join("assets", "library", libFile),
+                relAsset,
             ]);
             markInternalWrite();
             const thumb = makeStudioThumb(themeDir, builder, libRef);
@@ -3663,7 +3677,8 @@ async function handleStudioMessage(win, wc, rawMsg) {
 
         if (action === "delete-library-asset") {
             const assetId = String(parsed.assetId || "");
-            const filename = assetId.replace(/^library:/, "").replace(/[\\/]/g, "");
+            const resolvedDel = typeof builder.resolveAssetSpec === "function" ? builder.resolveAssetSpec(themeDir, assetId) : null;
+            const relDel = (resolvedDel && resolvedDel.relPath) || (assetId ? path.join("assets", "library", assetId.replace(/^(wallpaper:|avatar:|library:)/, "").replace(/[\\/]/g, "")) : "");
             markInternalWrite();
             builder.deleteLibraryAsset(themeDir, assetId);
             const cfg = (parsed.config && typeof parsed.config === "object" && !Array.isArray(parsed.config))
@@ -3691,7 +3706,7 @@ async function handleStudioMessage(win, wc, rawMsg) {
             mirrorToRepo(
                 themeDir,
                 cfgChanged ? ["kanagawa.config.json", "kanagawa.css", "loading.html", "custom.css"] : [],
-                filename ? [path.join("assets", "library", filename)] : []
+                relDel ? [relDel] : []
             );
             markInternalWrite();
             const stateData = {
@@ -3702,6 +3717,53 @@ async function handleStudioMessage(win, wc, rawMsg) {
             };
             reply(true, stateData);
             broadcastStudioState(wc, stateData, false);
+            return;
+        }
+
+        if (action === "import-url") {
+            const rawUrl = String(parsed.url || "").trim();
+            const target = String(parsed.target || "wallpaper");
+            const category = (target === "userAvatar" || target === "agentAvatar") ? "avatars" : "wallpapers";
+            if (!rawUrl) {
+                reply(false, "Missing image URL");
+                return;
+            }
+            markInternalWrite();
+            const imported = await builder.importUrlToLibrary(themeDir, rawUrl, category);
+            const baseCfg = (parsed.config && typeof parsed.config === "object" && !Array.isArray(parsed.config))
+                ? builder.mergeConfig(parsed.config)
+                : readCurrentThemeConfig(themeDir, builder);
+            assignImageTarget(baseCfg, target, imported.libRef);
+            const res = builder.applyThemeConfig(themeDir, baseCfg);
+            await broadcastThemeCssRefresh();
+            mirrorToRepo(themeDir, [
+                "kanagawa.config.json",
+                "kanagawa.css",
+                "loading.html",
+                "custom.css",
+                imported.relPath,
+            ]);
+            markInternalWrite();
+            const thumb = makeStudioThumb(themeDir, builder, imported.libRef);
+            const stateData = {
+                config: res.cfg,
+                profiles: builder.listProfiles(themeDir),
+                library: builder.listLibraryAssets(themeDir),
+                customCss: builder.readCustomCss(themeDir, true),
+                thumbs: thumb ? { [imported.libRef]: thumb } : {},
+            };
+            reply(true, stateData);
+            broadcastStudioState(wc, stateData, false);
+            return;
+        }
+
+        if (action === "search-online") {
+            const result = await builder.searchOnlineAssets({
+                source: parsed.source,
+                query: parsed.query,
+                page: parsed.page,
+            });
+            reply(true, result);
             return;
         }
 

@@ -8,6 +8,8 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const http = require("http");
+const https = require("https");
 
 const MIME_MAP = {
   ".png": "image/png",
@@ -566,28 +568,53 @@ function getLibraryDir(themeDir) {
   return path.join(themeDir, "assets", "library");
 }
 
+function getWallpapersDir(themeDir) {
+  return path.join(themeDir, "assets", "wallpapers");
+}
+
+function getAvatarsDir(themeDir) {
+  return path.join(themeDir, "assets", "avatars");
+}
+
+function getAssetCategory(hint) {
+  const s = String(hint || "").trim().toLowerCase();
+  if (s === "avatars" || s === "avatar" || s === "useravatar" || s === "agentavatar" || s === "user" || s === "agent" || s.startsWith("user-avatar") || s.startsWith("agent-avatar")) {
+    return "avatars";
+  }
+  return "wallpapers";
+}
+
+function getCategoryMeta(category) {
+  if (category === "avatars") {
+    return { folder: "avatars", prefix: "avatar:" };
+  }
+  return { folder: "wallpapers", prefix: "wallpaper:" };
+}
+
 function getProfilesDir(themeDir) {
   return path.join(themeDir, "profiles");
 }
 
-function saveBufferToLibrary(themeDir, buf, ext, prefix = "img") {
-  const libDir = getLibraryDir(themeDir);
+function saveBufferToLibrary(themeDir, buf, ext, prefix = "img", category = "wallpapers") {
+  const cat = getAssetCategory(category);
+  const { folder, prefix: refPrefix } = getCategoryMeta(cat);
+  const libDir = path.join(themeDir, "assets", folder);
   ensureDir(libDir);
   const cleanExt = MIME_MAP[ext.toLowerCase()] ? ext.toLowerCase() : ".png";
   const hash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 12);
   const safePrefix = sanitizeAssetPrefix(prefix, "img", 24);
 
-  // Reuse existing file with same hash if present
+  // Reuse existing file with same hash in the same category folder if present
   const existing = fs.readdirSync(libDir).find((f) => f.includes(`-${hash}`) && MIME_MAP[path.extname(f).toLowerCase()]);
   if (existing) {
-    return `library:${existing}`;
+    return `${refPrefix}${existing}`;
   }
   const filename = `${safePrefix}-${hash}${cleanExt}`;
   fs.writeFileSync(path.join(libDir, filename), buf);
-  return `library:${filename}`;
+  return `${refPrefix}${filename}`;
 }
 
-function importAssetToLibrary(themeDir, sourcePath, prefix = "wp") {
+function importAssetToLibrary(themeDir, sourcePath, prefix = "wp", category = null) {
   if (!fs.existsSync(sourcePath)) {
     throw new Error(`Image file not found: ${sourcePath}`);
   }
@@ -597,12 +624,14 @@ function importAssetToLibrary(themeDir, sourcePath, prefix = "wp") {
   }
   const buf = fs.readFileSync(sourcePath);
   const baseName = sanitizeAssetPrefix(path.basename(sourcePath, ext), prefix, 18);
-  return saveBufferToLibrary(themeDir, buf, ext, baseName);
+  const cat = category ? getAssetCategory(category) : getAssetCategory(prefix);
+  return saveBufferToLibrary(themeDir, buf, ext, baseName, cat);
 }
 
-function saveDataUrlToLibrary(themeDir, dataUrl, originalName = "drop") {
+function saveDataUrlToLibrary(themeDir, dataUrl, originalName = "drop", category = "wallpapers") {
   const rawUrl = String(dataUrl || "").trim();
   const base = path.basename(originalName, path.extname(originalName)) || "img";
+  const cat = getAssetCategory(category);
   const m = /^data:(image\/[a-z0-9+.-]+)(?:;[^;,=]+=[^;,]+)*;base64,([A-Za-z0-9+/=\s]+)$/i.exec(rawUrl);
   if (!m) {
     // Handle plain or charset-qualified SVG data URLs (e.g. data:image/svg+xml;charset=utf-8,...)
@@ -618,14 +647,14 @@ function saveDataUrlToLibrary(themeDir, dataUrl, originalName = "drop") {
         throw new Error("Invalid SVG data URL");
       }
       const buf = Buffer.from(svgText, "utf8");
-      return saveBufferToLibrary(themeDir, buf, ".svg", base === "img" ? "svg" : base);
+      return saveBufferToLibrary(themeDir, buf, ".svg", base === "img" ? "svg" : base, cat);
     }
     throw new Error("Invalid image data URL");
   }
   const mime = m[1].toLowerCase();
   const ext = EXT_BY_MIME[mime] || ".png";
   const buf = Buffer.from(m[2].replace(/\s+/g, ""), "base64");
-  return saveBufferToLibrary(themeDir, buf, ext, base);
+  return saveBufferToLibrary(themeDir, buf, ext, base, cat);
 }
 
 function extractEmbeddedFromCss(css) {
@@ -664,11 +693,11 @@ function extractEmbeddedFromCss(css) {
   };
 }
 
-function dataUrlWrapperToLibrary(themeDir, urlWrapper, prefix) {
+function dataUrlWrapperToLibrary(themeDir, urlWrapper, prefix, category = null) {
   if (!urlWrapper) return null;
   const inner = urlWrapper.replace(/^url\(\s*["']?/, "").replace(/["']?\s*\)$/, "");
   try {
-    return saveDataUrlToLibrary(themeDir, inner, prefix);
+    return saveDataUrlToLibrary(themeDir, inner, prefix, category || getAssetCategory(prefix));
   } catch {
     return null;
   }
@@ -683,48 +712,57 @@ function isBuiltInGeminiStarUrl(urlWrapper) {
 }
 
 function seedLibraryFromCss(themeDir, css, onlySlots = null) {
-  const libDir = getLibraryDir(themeDir);
-  ensureDir(libDir);
+  ensureDir(getWallpapersDir(themeDir));
+  ensureDir(getAvatarsDir(themeDir));
   const embedded = extractEmbeddedFromCss(css);
   const seeded = {};
   const want = (slot) => !onlySlots || onlySlots.has(slot);
   if (want("wallpaper") && embedded.wpUrl) {
-    seeded.wallpaper = dataUrlWrapperToLibrary(themeDir, embedded.wpUrl, "wallpaper");
+    seeded.wallpaper = dataUrlWrapperToLibrary(themeDir, embedded.wpUrl, "wallpaper", "wallpapers");
   }
   if (want("wallpaperLight") && embedded.wpLightUrl) {
-    seeded.wallpaperLight = dataUrlWrapperToLibrary(themeDir, embedded.wpLightUrl, "wallpaper-light");
+    seeded.wallpaperLight = dataUrlWrapperToLibrary(themeDir, embedded.wpLightUrl, "wallpaper-light", "wallpapers");
   }
   if (want("userAvatar") && embedded.uaUrl) {
-    seeded.userAvatar = dataUrlWrapperToLibrary(themeDir, embedded.uaUrl, "user-avatar");
+    seeded.userAvatar = dataUrlWrapperToLibrary(themeDir, embedded.uaUrl, "user-avatar", "avatars");
   }
   if (want("agentAvatar") && embedded.aaUrl) {
     if (isBuiltInGeminiStarUrl(embedded.aaUrl)) {
       seeded.agentAvatar = "SVG_STAR";
     } else {
-      seeded.agentAvatar = dataUrlWrapperToLibrary(themeDir, embedded.aaUrl, "agent-avatar");
+      seeded.agentAvatar = dataUrlWrapperToLibrary(themeDir, embedded.aaUrl, "agent-avatar", "avatars");
     }
   }
   return seeded;
 }
 
 function listLibraryAssets(themeDir) {
-  const libDir = getLibraryDir(themeDir);
-  if (!fs.existsSync(libDir)) return [];
-  const files = fs.readdirSync(libDir).filter((f) => MIME_MAP[path.extname(f).toLowerCase()]);
-  return files
-    .map((f) => {
-      const full = path.join(libDir, f);
+  const buckets = [
+    { dir: getWallpapersDir(themeDir), prefix: "wallpaper:", kind: "wallpaper", relDir: path.join("assets", "wallpapers") },
+    { dir: getAvatarsDir(themeDir), prefix: "avatar:", kind: "avatar", relDir: path.join("assets", "avatars") },
+    { dir: getLibraryDir(themeDir), prefix: "library:", kind: null, relDir: path.join("assets", "library") },
+  ];
+  const items = [];
+  for (const b of buckets) {
+    if (!fs.existsSync(b.dir)) continue;
+    const files = fs.readdirSync(b.dir).filter((f) => MIME_MAP[path.extname(f).toLowerCase()]);
+    for (const f of files) {
+      const full = path.join(b.dir, f);
       const st = fs.statSync(full);
-      return {
-        id: `library:${f}`,
+      const kind = b.kind || (/^(user|agent|avatar)/i.test(f) ? "avatar" : "wallpaper");
+      items.push({
+        id: `${b.prefix}${f}`,
+        kind,
+        relPath: path.join(b.relDir, f),
         filename: f,
         path: full,
         ext: path.extname(f).toLowerCase(),
         size: st.size,
         mtimeMs: st.mtimeMs,
-      };
-    })
-    .sort((a, b) => b.mtimeMs - a.mtimeMs);
+      });
+    }
+  }
+  return items.sort((a, b) => b.mtimeMs - a.mtimeMs);
 }
 
 function resolveAssetSpec(themeDir, spec) {
@@ -735,10 +773,25 @@ function resolveAssetSpec(themeDir, spec) {
   if (/^KEEP_EMBEDDED$/i.test(s)) return { kind: "keep" };
   if (/^SVG_STAR$/i.test(s)) return { kind: "svg_star" };
   if (/^data:|^url\(/i.test(s)) return { kind: "inline", value: s };
+  if (s.startsWith("wallpaper:")) {
+    const filename = s.slice("wallpaper:".length).replace(/[\\/]/g, "");
+    const p = path.join(getWallpapersDir(themeDir), filename);
+    return { kind: "file", path: p, ref: `wallpaper:${filename}`, relPath: path.join("assets", "wallpapers", filename) };
+  }
+  if (s.startsWith("avatar:")) {
+    const filename = s.slice("avatar:".length).replace(/[\\/]/g, "");
+    const p = path.join(getAvatarsDir(themeDir), filename);
+    return { kind: "file", path: p, ref: `avatar:${filename}`, relPath: path.join("assets", "avatars", filename) };
+  }
   if (s.startsWith("library:")) {
     const filename = s.slice("library:".length).replace(/[\\/]/g, "");
-    const p = path.join(getLibraryDir(themeDir), filename);
-    return { kind: "file", path: p, ref: `library:${filename}` };
+    const candidates = [
+      { p: path.join(getLibraryDir(themeDir), filename), relPath: path.join("assets", "library", filename) },
+      { p: path.join(getWallpapersDir(themeDir), filename), relPath: path.join("assets", "wallpapers", filename) },
+      { p: path.join(getAvatarsDir(themeDir), filename), relPath: path.join("assets", "avatars", filename) },
+    ];
+    const hit = candidates.find((c) => fs.existsSync(c.p)) || candidates[0];
+    return { kind: "file", path: hit.p, ref: `library:${filename}`, relPath: hit.relPath };
   }
   const abs = path.isAbsolute(s) ? s : path.resolve(themeDir, s);
   return { kind: "file", path: abs, ref: null };
@@ -1665,12 +1718,23 @@ function slugifyProfileId(name) {
 }
 
 function deleteLibraryAsset(themeDir, idOrName) {
-  const filename = String(idOrName || "").replace(/^library:/, "").replace(/[\\/]/g, "");
-  if (!filename) return false;
-  const full = path.join(getLibraryDir(themeDir), filename);
-  if (fs.existsSync(full)) {
-    fs.unlinkSync(full);
-    return true;
+  const s = String(idOrName || "").trim();
+  if (!s) return false;
+  if (/^(wallpaper:|avatar:|library:)/.test(s)) {
+    const spec = resolveAssetSpec(themeDir, s);
+    if (spec.kind === "file" && spec.path && fs.existsSync(spec.path)) {
+      fs.unlinkSync(spec.path);
+      return true;
+    }
+    return false;
+  }
+  const filename = s.replace(/[\\/]/g, "");
+  for (const dir of [getWallpapersDir(themeDir), getAvatarsDir(themeDir), getLibraryDir(themeDir)]) {
+    const full = path.join(dir, filename);
+    if (fs.existsSync(full)) {
+      fs.unlinkSync(full);
+      return true;
+    }
   }
   return false;
 }
@@ -1968,6 +2032,271 @@ function deleteProfile(themeDir, id) {
   return false;
 }
 
+function isSafePublicUrl(urlObj) {
+  if (!urlObj || (urlObj.protocol !== "https:" && urlObj.protocol !== "http:")) return false;
+  const host = String(urlObj.hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host === "::1" || host === "0.0.0.0") return false;
+  if (/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
+  return true;
+}
+
+function fetchRemoteBuffer(rawUrl, options = {}) {
+  const maxBytes = options.maxBytes || 16 * 1024 * 1024;
+  const timeoutMs = options.timeoutMs || 15000;
+  const maxRedirects = options.maxRedirects !== undefined ? options.maxRedirects : 5;
+  const accept = options.accept || "*/*";
+
+  return new Promise((resolve, reject) => {
+    let urlObj;
+    try {
+      urlObj = new URL(String(rawUrl || "").trim());
+    } catch {
+      reject(new Error("URL khong hop le / Invalid URL"));
+      return;
+    }
+    if (!isSafePublicUrl(urlObj)) {
+      reject(new Error("URL khong duoc ho tro / Unsupported or private URL"));
+      return;
+    }
+    const client = urlObj.protocol === "https:" ? https : http;
+    const req = client.get(
+      urlObj,
+      {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+          Accept: accept,
+        },
+      },
+      (res) => {
+        const status = res.statusCode || 0;
+        if (status >= 300 && status < 400 && res.headers.location && maxRedirects > 0) {
+          res.resume();
+          let nextUrl = res.headers.location;
+          try {
+            nextUrl = new URL(nextUrl, urlObj).toString();
+          } catch {}
+          fetchRemoteBuffer(nextUrl, { ...options, maxRedirects: maxRedirects - 1 }).then(resolve, reject);
+          return;
+        }
+        if (status < 200 || status >= 300) {
+          res.resume();
+          reject(new Error(`HTTP ${status}`));
+          return;
+        }
+        const chunks = [];
+        let total = 0;
+        res.on("data", (chunk) => {
+          total += chunk.length;
+          if (total > maxBytes) {
+            req.destroy();
+            reject(new Error("File exceeds size limit"));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on("end", () => {
+          resolve({
+            buf: Buffer.concat(chunks),
+            contentType: String(res.headers["content-type"] || "").split(";")[0].trim().toLowerCase(),
+            finalUrl: urlObj.toString(),
+          });
+        });
+      }
+    );
+    req.on("error", reject);
+    req.setTimeout(timeoutMs, () => {
+      req.destroy();
+      reject(new Error("Request timed out"));
+    });
+  });
+}
+
+async function resolvePinterestImageUrl(rawUrl) {
+  let u;
+  try {
+    u = new URL(rawUrl);
+  } catch {
+    return rawUrl;
+  }
+  const host = u.hostname.toLowerCase();
+  if (host === "i.pinimg.com") {
+    return rawUrl;
+  }
+  const isPinterestPage = /(?:^|\.)pinterest\.[a-z.]+$/.test(host) || host === "pin.it";
+  if (!isPinterestPage) return rawUrl;
+
+  const page = await fetchRemoteBuffer(rawUrl, { maxBytes: 3 * 1024 * 1024, timeoutMs: 12000, accept: "text/html,*/*" });
+  const html = page.buf.toString("utf8");
+  const origMatch = html.match(/https:\/\/i\.pinimg\.com\/originals\/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp|gif)/i);
+  if (origMatch) return origMatch[0];
+
+  const ogMatch =
+    html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+  if (ogMatch && ogMatch[1]) {
+    return ogMatch[1].replace(/&amp;/g, "&");
+  }
+  const anyPinImg = html.match(/https:\/\/i\.pinimg\.com\/(?:736x|564x|474x|236x)\/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp|gif)/i);
+  if (anyPinImg) return anyPinImg[0];
+  throw new Error("Khong lay duoc anh tu link Pinterest nay — hay bam chuot phai vao anh chon 'Copy image address' (i.pinimg.com) hoac Copy anh roi Ctrl+V.");
+}
+
+async function importUrlToLibrary(themeDir, rawUrl, category = "wallpapers") {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) throw new Error("Empty URL");
+  const resolvedUrl = await resolvePinterestImageUrl(trimmed);
+  let res;
+  try {
+    res = await fetchRemoteBuffer(resolvedUrl, { maxBytes: 16 * 1024 * 1024, timeoutMs: 18000, accept: "image/*,*/*;q=0.8" });
+  } catch (err) {
+    throw new Error(`Khong tai duoc anh (${err.message})`);
+  }
+
+  let ext = EXT_BY_MIME[res.contentType] || "";
+  if (!ext) {
+    try {
+      const urlExt = path.extname(new URL(res.finalUrl).pathname).toLowerCase();
+      if (MIME_MAP[urlExt]) ext = urlExt;
+    } catch {}
+  }
+  if (!ext && res.buf.slice(0, 256).toString("utf8").includes("<svg")) {
+    ext = ".svg";
+  }
+  if (!ext || !MIME_MAP[ext]) {
+    throw new Error(`URL khong phai anh hop le (${res.contentType || "unknown"})`);
+  }
+
+  let baseName = category === "avatars" ? "avatar" : "wp";
+  try {
+    const pathname = new URL(res.finalUrl).pathname;
+    const rawBase = path.basename(pathname, path.extname(pathname));
+    if (rawBase && rawBase.length >= 2) baseName = rawBase;
+  } catch {}
+
+  const cat = getAssetCategory(category);
+  const libRef = saveBufferToLibrary(themeDir, res.buf, ext, baseName, cat);
+  const spec = resolveAssetSpec(themeDir, libRef);
+  return {
+    libRef,
+    relPath: (spec && spec.relPath) || path.join("assets", cat === "avatars" ? "avatars" : "wallpapers", libRef.replace(/^(wallpaper:|avatar:|library:)/, "")),
+  };
+}
+
+async function fetchThumbDataUrl(rawUrl, timeoutMs = 5000, maxBytes = 4 * 1024 * 1024) {
+  try {
+    const r = await fetchRemoteBuffer(rawUrl, { timeoutMs, maxBytes, accept: "image/*,*/*;q=0.8" });
+    if (r.contentType === "image/svg+xml" || r.buf.slice(0, 128).toString("utf8").includes("<svg")) {
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(r.buf.toString("utf8"))}`;
+    }
+    const mime = r.contentType && r.contentType.startsWith("image/") ? r.contentType : "image/jpeg";
+    return `data:${mime};base64,${r.buf.toString("base64")}`;
+  } catch {
+    return "";
+  }
+}
+
+async function searchOnlineAssets({ source = "wallhaven", query = "", page = 1 } = {}) {
+  const src = String(source || "wallhaven").toLowerCase();
+  const q = String(query || "").trim();
+  const pageNum = Math.max(1, Math.min(50, Math.round(Number(page) || 1)));
+
+  if (src === "wallhaven") {
+    const params = new URLSearchParams({
+      purity: "100",
+      atleast: "1920x1080",
+      ratios: "16x9,16x10,21x9",
+      sorting: q ? "relevance" : "toplist",
+      page: String(pageNum),
+    });
+    if (q) params.set("q", q);
+    const res = await fetchRemoteBuffer(`https://wallhaven.cc/api/v1/search?${params.toString()}`, {
+      maxBytes: 2 * 1024 * 1024,
+      timeoutMs: 12000,
+      accept: "application/json",
+    });
+    const json = JSON.parse(res.buf.toString("utf8"));
+    const list = Array.isArray(json.data) ? json.data.slice(0, 12) : [];
+    const items = await Promise.all(
+      list.map(async (it) => {
+        const thumbUrl = (it.thumbs && (it.thumbs.small || it.thumbs.large)) || it.path;
+        const thumbData = await fetchThumbDataUrl(thumbUrl, 5000, 1024 * 1024);
+        return {
+          id: `wh:${it.id}`,
+          url: it.path,
+          thumb: thumbData,
+          title: it.resolution || it.id,
+          meta: it.resolution || "",
+          kind: "wallpaper",
+        };
+      })
+    );
+    const lastPage = (json.meta && Number(json.meta.last_page)) || pageNum;
+    return { source: "wallhaven", page: pageNum, hasMore: pageNum < lastPage, items: items.filter((x) => x.url) };
+  }
+
+  if (src === "nekos") {
+    const allowed = ["neko", "kitsune", "waifu", "husbando"];
+    const qLower = q.toLowerCase();
+    const cat = allowed.find((c) => qLower.includes(c)) || "neko";
+    const res = await fetchRemoteBuffer(`https://nekos.best/api/v2/${cat}?amount=8`, {
+      maxBytes: 1024 * 1024,
+      timeoutMs: 10000,
+      accept: "application/json",
+    });
+    const json = JSON.parse(res.buf.toString("utf8"));
+    const list = Array.isArray(json.results) ? json.results : [];
+    const items = await Promise.all(
+      list.map(async (it, idx) => {
+        const thumbData = await fetchThumbDataUrl(it.url, 6000, 5 * 1024 * 1024);
+        return {
+          id: `neko:${cat}-${idx}-${Date.now()}`,
+          url: it.url,
+          thumb: thumbData,
+          title: it.artist_name || cat,
+          meta: cat,
+          kind: "avatar",
+        };
+      })
+    );
+    return { source: "nekos", page: pageNum, hasMore: true, items: items.filter((x) => x.url && x.thumb) };
+  }
+
+  if (src === "iconify") {
+    const term = q || "cat";
+    const params = new URLSearchParams({
+      query: term,
+      prefixes: "fluent-emoji-flat,noto,twemoji",
+      limit: "18",
+    });
+    const res = await fetchRemoteBuffer(`https://api.iconify.design/search?${params.toString()}`, {
+      maxBytes: 1024 * 1024,
+      timeoutMs: 10000,
+      accept: "application/json",
+    });
+    const json = JSON.parse(res.buf.toString("utf8"));
+    const icons = Array.isArray(json.icons) ? json.icons.slice(0, 18) : [];
+    const items = await Promise.all(
+      icons.map(async (fullId) => {
+        const parts = String(fullId).split(":");
+        if (parts.length !== 2) return null;
+        const svgUrl = `https://api.iconify.design/${encodeURIComponent(parts[0])}/${encodeURIComponent(parts[1])}.svg`;
+        const thumbData = await fetchThumbDataUrl(svgUrl, 5000, 256 * 1024);
+        return {
+          id: `ico:${fullId}`,
+          url: svgUrl,
+          thumb: thumbData,
+          title: parts[1],
+          meta: parts[0],
+          kind: "avatar",
+        };
+      })
+    );
+    return { source: "iconify", page: 1, hasMore: false, items: items.filter((x) => x && x.thumb) };
+  }
+
+  throw new Error(`Unsupported online source: ${src}`);
+}
+
 module.exports = {
   MIME_MAP,
   PRESETS,
@@ -1982,6 +2311,10 @@ module.exports = {
   seedLibraryFromCss,
   listLibraryAssets,
   deleteLibraryAsset,
+  resolveAssetSpec,
+  getAssetCategory,
+  importUrlToLibrary,
+  searchOnlineAssets,
   extractEmbeddedFromCss,
   buildSurfaceOverrideBlock,
   buildLoadingHtml,

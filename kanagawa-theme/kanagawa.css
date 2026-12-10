@@ -833,6 +833,72 @@ body:not(.theme-light):where(:not(html[data-kn-light] *)) :is(a, button, [role="
   border-color: var(--primary) !important;
 }
 
+/* Native-styled Theme Studio nav item docked in sidebar (matches Automations & Plugins rows) */
+#kn-studio-sidebar-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin: 2px 0 0 0 !important;
+  padding: 6px 10px !important;
+  min-height: 32px !important;
+  border-radius: 8px !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+  transition: background 120ms ease, color 120ms ease !important;
+}
+
+body:not(.theme-light):where(:not(html[data-kn-light] *)) #kn-studio-sidebar-btn {
+  color: var(--muted-foreground) !important;
+}
+
+body:not(.theme-light):where(:not(html[data-kn-light] *)) #kn-studio-sidebar-btn:hover {
+  background: rgba(var(--kn-d-sel-rgb), 0.36) !important;
+  color: var(--kw-fujiWhite) !important;
+}
+
+body:not(.theme-light):where(:not(html[data-kn-light] *)) #kn-studio-sidebar-btn.active {
+  background: rgba(var(--kn-d-sel-rgb), 0.62) !important;
+  color: var(--kw-fujiWhite) !important;
+  font-weight: 500 !important;
+}
+
+:is(body.theme-light, body:where(html[data-kn-light] > body)) #kn-studio-sidebar-btn {
+  color: var(--kl-ink2) !important;
+}
+
+:is(body.theme-light, body:where(html[data-kn-light] > body)) #kn-studio-sidebar-btn:hover {
+  background: rgba(var(--kn-l-pri-rgb), 0.10) !important;
+  color: var(--kl-ink1) !important;
+}
+
+:is(body.theme-light, body:where(html[data-kn-light] > body)) #kn-studio-sidebar-btn.active {
+  background: rgba(var(--kn-l-pri-rgb), 0.18) !important;
+  color: var(--kl-ink1) !important;
+  font-weight: 500 !important;
+}
+
+/* Clear underlying conversation & panel blur when Theme Studio full-page is open (matches Automations / Plugins) */
+html[data-kn-studio-open] [data-main-content-body] {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+html[data-kn-studio-open] [data-main-content-body]::before {
+  display: none !important;
+}
+
+html[data-kn-studio-open] [data-main-content-body] > * {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* ============================================================================
    3. Reading Clarity, Avatars & Slash-Safe Composer
    ============================================================================ */
