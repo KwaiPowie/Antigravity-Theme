@@ -1,34 +1,34 @@
 {
   "schemaVersion": 2,
-  "activeProfile": "frosted-glass",
-  "preset": "midnight-aqua",
-  "wallpaper": "wallpaper:wlop-girl-playing-b64903f51124.jpg",
+  "activeProfile": "nordic-frost",
+  "preset": "nordic-frost",
+  "wallpaper": "wallpaper:preset-nordic-frost-p8v5kj.jpg",
   "wallpaperLight": "SAME",
-  "wallpaperPosition": "right top",
+  "wallpaperPosition": "center center",
   "wallpaperPositionLight": "SAME",
   "wallpaperFit": "cover",
   "wallpaperEffects": {
     "blur": 0,
-    "brightness": 100,
-    "contrast": 100,
-    "saturate": 100,
+    "brightness": 98,
+    "contrast": 104,
+    "saturate": 108,
     "opacity": 100,
     "scale": 100,
-    "scrimOpacity": 45,
-    "scrimStyle": "directional"
+    "scrimOpacity": 42,
+    "scrimStyle": "vignette"
   },
   "surfaces": {
-    "sidebarOpacity": 42,
-    "panelOpacity": 28,
-    "chatOpacity": 46,
-    "userBubbleOpacity": 58,
-    "composerOpacity": 34,
-    "codeOpacity": 72,
-    "editorOpacity": 64,
-    "overlayOpacity": 96,
-    "titlebarOpacity": 74,
-    "glassBlur": 1,
-    "glassSaturate": 155,
+    "sidebarOpacity": 58,
+    "panelOpacity": 32,
+    "chatOpacity": 62,
+    "userBubbleOpacity": 56,
+    "composerOpacity": 50,
+    "codeOpacity": 74,
+    "editorOpacity": 66,
+    "overlayOpacity": 95,
+    "titlebarOpacity": 64,
+    "glassBlur": 12,
+    "glassSaturate": 135,
     "panelRadius": 14,
     "cardRadius": 12,
     "composerRadius": 16,
@@ -45,15 +45,15 @@
     "agentRotate": -18
   },
   "composer": {
-    "rimStart": "#7DCFFF",
-    "rimMid": "#E1EEF4",
-    "rimEnd": "#73DACA",
-    "innerStart": "#13293E",
-    "innerMid": "#0F1926",
-    "innerEnd": "#133238",
-    "userBubbleStart": "#15324D",
-    "userBubbleEnd": "#0F2438",
-    "userBubbleBorder": "#73DACA"
+    "rimStart": "#5CE1E6",
+    "rimMid": "#E5F5F9",
+    "rimEnd": "#81A1C1",
+    "innerStart": "#133240",
+    "innerMid": "#0D1B25",
+    "innerEnd": "#172A3B",
+    "userBubbleStart": "#153A4A",
+    "userBubbleEnd": "#102B38",
+    "userBubbleBorder": "#5CE1E6"
   },
   "typography": {
     "uiFont": "",
@@ -66,53 +66,53 @@
   "agentAvatar": {
     "image": "avatar:322c3c6aded62a0b9e-6133f1eda3e7.jpg",
     "bgStops": [
-      "#E6F7F5",
-      "#CBECE8",
-      "#B4DFDA"
+      "#ECEFF4",
+      "#E5E9F0",
+      "#D8DEE9"
     ],
     "iconStops": [
-      "#1E7898",
-      "#185978",
-      "#0B354D"
+      "#5E81AC",
+      "#81A1C1",
+      "#2E3440"
     ]
   },
   "dark": {
-    "chromeBg": "#0D1520",
-    "chromeFg": "#E1EEF4",
-    "primary": "#73DACA",
-    "accentBlue": "#7AA2F7",
-    "accentAqua": "#7DCFFF",
-    "accentGreen": "#9ECE6A",
-    "accentPink": "#F7768E",
-    "accentViolet": "#BB9AF7",
-    "accentOrange": "#FF9E64",
-    "text": "#E1EEF4",
-    "textMuted": "#B7CBD9",
-    "textSubtle": "#6E8599",
-    "surfaceBase": "#0F1926",
-    "sidebarBase": "#0B121C",
-    "overlayBase": "#101B29",
-    "scrimBase": "#091019",
-    "selection": "#1E425E"
+    "chromeBg": "#0A151D",
+    "chromeFg": "#EAF4F8",
+    "primary": "#5CE1E6",
+    "accentBlue": "#81A1C1",
+    "accentAqua": "#88C0D0",
+    "accentGreen": "#A3BE8C",
+    "accentPink": "#B48EAD",
+    "accentViolet": "#9AA7D9",
+    "accentOrange": "#D08770",
+    "text": "#EAF4F8",
+    "textMuted": "#AEC5D1",
+    "textSubtle": "#7590A0",
+    "surfaceBase": "#0E1C27",
+    "sidebarBase": "#09141C",
+    "overlayBase": "#0C1822",
+    "scrimBase": "#071017",
+    "selection": "#193E50"
   },
   "light": {
-    "chromeBg": "#DCECEF",
-    "chromeFg": "#243746",
-    "primary": "#1C6B78",
-    "text": "#243746",
-    "textMuted": "#516978",
-    "paper0": "#C5DDE2",
-    "paper1": "#D1E5E9",
-    "paper2": "#DCECEF",
-    "paper3": "#EDF6F8",
-    "surfaceBase": "#F3FAFB",
-    "sidebarBase": "#E3F0F3",
-    "overlayBase": "#EDF6F8",
-    "scrimBase": "#EDF6F8"
+    "chromeBg": "#E5E9F0",
+    "chromeFg": "#2E3440",
+    "primary": "#5E81AC",
+    "text": "#2E3440",
+    "textMuted": "#4C566A",
+    "paper0": "#CBD2DF",
+    "paper1": "#D8DEE9",
+    "paper2": "#E5E9F0",
+    "paper3": "#ECEFF4",
+    "surfaceBase": "#F4F6F9",
+    "sidebarBase": "#EAEFF5",
+    "overlayBase": "#ECEFF4",
+    "scrimBase": "#ECEFF4"
   },
   "loading": {
     "title": "Antigravity",
-    "subtitle": "Ready for Frosted Glass...",
+    "subtitle": "Ready for Nordic Frost...",
     "style": "kanagawa-wave",
     "showEmblem": true,
     "showProgress": true
@@ -120,6 +120,6 @@
   "studio": {
     "showTriggerPill": true,
     "pillPosition": "bottom-right",
-    "language": "vi"
+    "language": "en"
   }
 }

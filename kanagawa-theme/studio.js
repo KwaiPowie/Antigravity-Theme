@@ -262,6 +262,8 @@
     wpOnline: { open: false, query: "anime", page: 1, loading: false, items: [], hasMore: false, error: "", previewItem: null, liveBg: false },
     avOnline: { open: false, source: "nekos", query: "neko", page: 1, loading: false, items: [], hasMore: false, error: "", previewItem: null },
     newProfileName: "",
+    aiStylePrompt: "",
+    aiBusy: false,
     showPreview: true,
     peeking: false,
     confirmResetUntil: 0,
@@ -1075,20 +1077,20 @@
     .panel.page-mode .header {
       cursor: default;
       width: 100%;
-      max-width: 860px;
-      margin: 20px auto 0;
-      padding: 6px 24px 12px;
+      max-width: none;
+      margin: 0;
+      padding: 14px 24px 8px;
       background: transparent;
       border-bottom: none;
       box-sizing: border-box;
     }
     .panel.page-mode .header:active { cursor: default; }
     .panel.page-mode .title {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 500;
       color: var(--st-ink);
       letter-spacing: -0.015em;
-      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
     }
     .panel.page-mode .badge {
       font-size: 11px; padding: 3px 9px;
@@ -1108,13 +1110,13 @@
     .panel.page-mode .icon-btn.primary { background: var(--st-glass); border-color: var(--st-accent-b); color: var(--st-accent); }
     .panel.page-mode .icon-btn.primary.dirty { background: var(--st-accent); border-color: var(--st-accent); color: #0B121C; font-weight: 600; }
 
-    /* Segmented pill tabs matching Antigravity Customizations (Marketplace | Installed) */
+    /* Segmented pill tabs pinned cleanly over Left Wing so center wallpaper stays open */
     .panel.page-mode .tabs {
       width: calc(100% - 48px);
-      max-width: 812px;
-      margin: 0 auto 14px;
+      max-width: 452px;
+      margin: 0 0 12px 24px;
       padding: 4px;
-      gap: 4px;
+      gap: 3px;
       border-radius: 11px;
       background: var(--st-glass);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -1123,12 +1125,13 @@
     }
     .panel.page-mode .tab {
       flex: 1;
-      padding: 7px 12px;
+      padding: 6px 8px;
       border-radius: 8px;
       border: 1px solid transparent;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--st-muted);
+      white-space: nowrap;
     }
     .panel.page-mode .tab:hover { color: var(--st-ink); background: rgba(255, 255, 255, 0.06); }
     .panel.page-mode .tab.active {
@@ -1138,19 +1141,59 @@
       font-weight: 600;
     }
 
-    .panel.page-mode .body {
-      padding: 0 24px 24px;
-      gap: 14px;
-      align-items: center;
-    }
+    /* Two-Wing Split Stage: Controls on Left, Open Wallpaper Showcase in Center, Sticky Live Preview on Right */
+    .page-stage { display: contents; }
+    .preview-wing { display: none; }
 
-    /* Live Interactive Preview Hero Card (inspired by Plugins Featured Banner) */
+    .panel.page-mode .page-stage {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+      padding: 0 24px 10px;
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+    .panel.page-mode .body {
+      flex: 0 1 452px;
+      width: 452px;
+      max-width: 100%;
+      min-height: 0;
+      padding: 0 4px 16px 0;
+      gap: 12px;
+      align-items: stretch;
+      pointer-events: auto;
+    }
+    .panel.page-mode .preview-wing {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      flex: 0 1 404px;
+      width: 404px;
+      max-height: 100%;
+      padding: 0 4px 16px 0;
+      overflow-y: auto;
+      pointer-events: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+    .panel.page-mode .preview-wing::-webkit-scrollbar { width: 5px; }
+    .panel.page-mode .preview-wing::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 99px; }
+    .panel.page-mode.peeking .page-stage {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .panel.page-mode .page-stage { transition: opacity 180ms ease; }
+
+    /* Live Interactive Preview Card (docked in Right Wing, always visible while scrolling left controls) */
     .pv-hero {
       width: 100%;
-      max-width: 812px;
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
       padding: 14px;
       border-radius: 14px;
       background: var(--st-glass);
@@ -1159,10 +1202,12 @@
       box-sizing: border-box;
     }
     .pv-hero.collapsed {
-      display: flex;
+      width: fit-content;
+      flex-direction: row;
       align-items: center;
-      justify-content: space-between;
-      padding: 9px 14px;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: 999px;
     }
     .pv-canvas {
       display: flex;
@@ -1253,12 +1298,12 @@
     .pv-sub { font-size: 11.5px; color: var(--st-muted); line-height: 1.4; }
     .pv-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    /* Content Sections — airy single-layer glass cards */
+    /* Content Sections — airy single-layer glass cards inside Left Wing */
     .panel.page-mode .sec {
       width: 100%;
-      max-width: 812px;
-      padding: 16px 18px;
-      gap: 12px;
+      max-width: none;
+      padding: 14px 15px;
+      gap: 10px;
       background: var(--st-glass);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--st-border);
@@ -1275,12 +1320,12 @@
     .panel.page-mode .hint { font-size: 11.5px; color: var(--st-muted); }
 
     .panel.page-mode .prof-grid {
-      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-      gap: 9px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
     }
     .panel.page-mode .profile-card {
-      padding: 11px 13px;
-      gap: 6px;
+      padding: 10px 11px;
+      gap: 5px;
       border-radius: 11px;
       background: var(--st-card);
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -1294,13 +1339,20 @@
       background: var(--st-accent-a);
       box-shadow: none;
     }
-    .panel.page-mode .pname { font-size: 13px; font-weight: 600; color: var(--st-ink); }
-    .panel.page-mode .pdesc { font-size: 11px; color: var(--st-muted); }
+    .panel.page-mode .pname { font-size: 12.5px; font-weight: 600; color: var(--st-ink); }
+    .panel.page-mode .pdesc { font-size: 10.5px; color: var(--st-muted); }
 
     .panel.page-mode .lib-grid {
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 10px;
-      max-height: 340px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      max-height: 280px;
+    }
+
+    @media (max-width: 960px) {
+      .panel.page-mode .page-stage { flex-direction: column; overflow-y: auto; }
+      .panel.page-mode .body { width: 100%; flex: 0 0 auto; overflow-y: visible; }
+      .panel.page-mode .preview-wing { width: 100%; flex: 0 0 auto; align-items: stretch; overflow-y: visible; }
+      .panel.page-mode .tabs { max-width: none; margin: 0 24px 12px; }
     }
     .panel.page-mode .lib-item {
       border-radius: 10px;
@@ -1501,13 +1553,19 @@
   }
 
   const body = el("div", { class: "body" });
+  const previewWing = el("div", { class: "preview-wing" });
+  const pageStage = el("div", { class: "page-stage" }, [body, previewWing]);
+  function appendRightOrBody(node) {
+    if (panel.classList.contains("page-mode")) previewWing.appendChild(node);
+    else body.appendChild(node);
+  }
   const statusSpan = el("span", { class: "status-ok", text: t("Sẵn sàng (Ctrl+Alt+K)", "Ready (Ctrl+Alt+K)") });
   const shortcutHint = el("span", { text: t("Phím tắt: Ctrl+Alt+K", "Shortcut: Ctrl+Alt+K") });
   const footer = el("div", { class: "footer" }, [statusSpan, shortcutHint]);
 
   panel.appendChild(header);
   panel.appendChild(tabsBar);
-  panel.appendChild(body);
+  panel.appendChild(pageStage);
   panel.appendChild(footer);
   panel.appendChild(peekExitBtn);
   shadow.appendChild(panel);
@@ -2242,6 +2300,348 @@
   }
 
   // --- Tab Renderers ---
+  // --- Auto-Theme Engine: Wallpaper Color Extractor + Style Prompt Parser + Antigravity AI Prompt ---
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return [h * 360, s * 100, l * 100];
+  }
+
+  function hslToHex(h, s, l) {
+    h = ((Number(h) % 360) + 360) % 360;
+    s = clamp(s, 0, 100, 50) / 100;
+    l = clamp(l, 0, 100, 50) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = (v) => clamp(Math.round((v + m) * 255), 0, 255, 0).toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+  }
+
+  function hueDistance(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+
+  function extractWallpaperPalette(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof dataUrl !== "string") { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const w = 96, h = 54;
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          const ctx = cv.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          const data = ctx.getImageData(0, 0, w, h).data;
+          const buckets = new Float64Array(36);
+          const vibrantBuckets = new Float64Array(36);
+          let lumaSum = 0, satSum = 0, count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 128) continue;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const [hue, sat, lig] = rgbToHsl(r, g, b);
+            const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            lumaSum += luma;
+            satSum += sat;
+            count++;
+            const bi = Math.floor(((hue % 360) + 360) % 360 / 10) % 36;
+            const baseW = 0.25 + (sat / 100) * 1.4;
+            buckets[bi] += baseW;
+            if (sat >= 22 && lig >= 22 && lig <= 84) {
+              const midBoost = 1 - Math.abs(lig - 56) / 60;
+              vibrantBuckets[bi] += (sat / 100) * (sat / 100) * Math.max(0.2, midBoost);
+            }
+          }
+          if (!count) { resolve(null); return; }
+          let domIdx = 0;
+          for (let i = 1; i < 36; i++) if (buckets[i] > buckets[domIdx]) domIdx = i;
+          let priIdx = 0;
+          for (let i = 1; i < 36; i++) if (vibrantBuckets[i] > vibrantBuckets[priIdx]) priIdx = i;
+          const domHue = domIdx * 10 + 5;
+          const priHue = vibrantBuckets[priIdx] > 0.5 ? (priIdx * 10 + 5) : domHue;
+          let secIdx = -1, secScore = -1;
+          for (let i = 0; i < 36; i++) {
+            const candHue = i * 10 + 5;
+            if (hueDistance(candHue, priHue) >= 40 && vibrantBuckets[i] > secScore) {
+              secScore = vibrantBuckets[i];
+              secIdx = i;
+            }
+          }
+          const secHue = (secIdx >= 0 && secScore > 0.3) ? (secIdx * 10 + 5) : ((priHue + 150) % 360);
+          resolve({
+            avgLuma: lumaSum / count,
+            avgSat: satSum / count,
+            domHue,
+            priHue,
+            secHue,
+          });
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = dataUrl;
+    });
+  }
+
+  function parseStylePrompt(raw) {
+    const s = String(raw || "").toLowerCase();
+    const has = (re) => re.test(s);
+    const glass = has(/trong suốt|trong|kính|frosted|glass|thấy nền|rõ nền|mỏng/)
+      ? "glassy"
+      : (has(/đục|đặc|solid|minimal|tối giản|dễ đọc|rõ chữ|đọc chữ/) ? "solid" : "balanced");
+    const mood = has(/neon|cyber|rực|nổi bật|sắc nét|gaming/)
+      ? "neon"
+      : (has(/pastel|dịu|nhẹ|mềm|cute|dễ thương|ngọt/)
+        ? "pastel"
+        : (has(/ấm|warm|vàng|hoàng hôn|cam|sunset|cổ điển/)
+          ? "warm"
+          : (has(/lạnh|cool|băng|frost|xanh|biển|đêm|midnight/) ? "cool" : "auto")));
+    const radius = has(/tròn|bo mạnh|mềm mại|pill|bo tròn/)
+      ? "round"
+      : (has(/vuông|sắc cạnh|sharp|gọn|thẳng/) ? "sharp" : "balanced");
+    const wpBlur = has(/mờ nền|blur nền|làm mờ nền/) ? 6 : 0;
+    const darker = has(/tối|dark|huyền bí|dịu mắt|ban đêm|night/);
+    return { glass, mood, radius, wpBlur, darker };
+  }
+
+  async function applyAutoThemeFromWallpaper(d, promptText) {
+    if (!d || state.aiBusy) return;
+    state.aiBusy = true;
+    setStatus(t("✨ Đang phân tích màu hình nền & yêu cầu...", "✨ Analyzing wallpaper colors & prompt..."), "busy");
+    try {
+      const wpVal = (state.wpModeTab === "light" && d.wallpaperLight && d.wallpaperLight !== "SAME")
+        ? d.wallpaperLight
+        : d.wallpaper;
+      let thumb = wpVal && !isNoneAsset(wpVal) && wpVal !== "KEEP_EMBEDDED" ? state.thumbs[wpVal] : null;
+      if (!thumb && wpVal && (wpVal.startsWith("wallpaper:") || wpVal.startsWith("library:"))) {
+        try {
+          const res = await sendCommand("get-library-thumbs", { ids: [wpVal] });
+          if (res && res.thumbs && res.thumbs[wpVal]) {
+            state.thumbs[wpVal] = res.thumbs[wpVal];
+            thumb = res.thumbs[wpVal];
+          }
+        } catch {}
+      }
+      const palInfo = await extractWallpaperPalette(thumb);
+      const intent = parseStylePrompt(promptText);
+
+      let domHue = palInfo ? palInfo.domHue : (intent.mood === "warm" ? 28 : (intent.mood === "pastel" ? 330 : 210));
+      let priHue = palInfo ? palInfo.priHue : (intent.mood === "warm" ? 38 : (intent.mood === "neon" ? 185 : 195));
+      let secHue = palInfo ? palInfo.secHue : ((priHue + 145) % 360);
+      if (intent.mood === "warm") { priHue = palInfo ? (priHue * 0.4 + 36 * 0.6) : 36; }
+      else if (intent.mood === "cool") { domHue = palInfo ? (domHue * 0.5 + 212 * 0.5) : 212; }
+
+      const priSat = intent.mood === "neon" ? 90 : (intent.mood === "pastel" ? 64 : 76);
+      const priLig = intent.mood === "pastel" ? 80 : (intent.mood === "neon" ? 66 : 72);
+      const secSat = intent.mood === "neon" ? 84 : (intent.mood === "pastel" ? 56 : 68);
+      const secLig = intent.mood === "pastel" ? 78 : 70;
+      const baseSat = intent.mood === "pastel" ? 24 : (intent.mood === "neon" ? 38 : 30);
+
+      const sidebarBase = hslToHex(domHue, baseSat, intent.darker ? 7 : 9);
+      const surfaceBase = hslToHex(domHue, baseSat + 2, intent.darker ? 10 : 12);
+      const overlayBase = hslToHex(domHue, baseSat + 1, 10);
+      const scrimBase = hslToHex(domHue, baseSat, 6);
+      const chromeBg = hslToHex(domHue, baseSat, 9);
+      const selection = hslToHex(domHue, Math.min(54, baseSat + 16), 24);
+      const primary = hslToHex(priHue, priSat, priLig);
+      const accentBlue = hslToHex(secHue, secSat, secLig);
+      const accentAqua = hslToHex((priHue + 32) % 360, Math.max(48, priSat - 10), priLig);
+      const accentPink = hslToHex((secHue + 35) % 360, Math.max(52, secSat - 6), 74);
+      const accentViolet = hslToHex((domHue + 55) % 360, 58, 72);
+      const accentGreen = hslToHex(138, 46, 68);
+      const accentOrange = hslToHex(28, 82, 70);
+      const text = hslToHex(domHue, 24, 94);
+      const textMuted = hslToHex(domHue, 18, 76);
+      const textSubtle = hslToHex(domHue, 14, 56);
+
+      d.dark = {
+        ...d.dark,
+        chromeBg, chromeFg: text, primary, accentBlue, accentAqua,
+        accentGreen, accentPink, accentViolet, accentOrange,
+        text, textMuted, textSubtle,
+        surfaceBase, sidebarBase, overlayBase, scrimBase, selection,
+      };
+      d.composer = {
+        ...d.composer,
+        rimStart: primary,
+        rimMid: text,
+        rimEnd: accentBlue,
+        innerStart: hslToHex(domHue, baseSat + 12, 18),
+        innerMid: surfaceBase,
+        innerEnd: hslToHex(priHue, Math.min(40, baseSat + 6), 16),
+        userBubbleStart: hslToHex(domHue, baseSat + 14, 21),
+        userBubbleEnd: hslToHex(domHue, baseSat + 10, 15),
+        userBubbleBorder: primary,
+      };
+
+      const avgLuma = palInfo ? palInfo.avgLuma : 0.42;
+      const autoScrim = clamp(Math.round(28 + avgLuma * 44 + (intent.darker ? 10 : 0) - (intent.glass === "glassy" ? 8 : 0)), 22, 72, 46);
+      const autoBright = clamp(Math.round(102 - Math.max(0, avgLuma - 0.45) * 32 - (intent.darker ? 8 : 0)), 76, 105, 94);
+      d.wallpaperEffects = {
+        ...d.wallpaperEffects,
+        blur: intent.wpBlur,
+        brightness: autoBright,
+        contrast: intent.mood === "neon" ? 108 : 104,
+        saturate: intent.mood === "neon" ? 116 : (intent.mood === "pastel" ? 96 : 106),
+        scrimOpacity: autoScrim,
+        scrimStyle: "vignette",
+      };
+
+      const sf = d.surfaces;
+      if (intent.glass === "glassy") {
+        sf.sidebarOpacity = 50; sf.panelOpacity = 26; sf.chatOpacity = 58; sf.userBubbleOpacity = 52; sf.composerOpacity = 46; sf.codeOpacity = 70; sf.glassBlur = 14;
+      } else if (intent.glass === "solid") {
+        sf.sidebarOpacity = 78; sf.panelOpacity = 62; sf.chatOpacity = 82; sf.userBubbleOpacity = 74; sf.composerOpacity = 72; sf.codeOpacity = 86; sf.glassBlur = 10;
+      } else {
+        sf.sidebarOpacity = 60; sf.panelOpacity = 34; sf.chatOpacity = 64; sf.userBubbleOpacity = 58; sf.composerOpacity = 52; sf.codeOpacity = 76; sf.glassBlur = 12;
+      }
+      sf.glassSaturate = intent.mood === "neon" ? 150 : 135;
+      if (intent.radius === "round") {
+        sf.panelRadius = 20; sf.cardRadius = 16; sf.composerRadius = 22; sf.bubbleRadius = 22;
+      } else if (intent.radius === "sharp") {
+        sf.panelRadius = 6; sf.cardRadius = 6; sf.composerRadius = 8; sf.bubbleRadius = 8;
+      } else {
+        sf.panelRadius = 14; sf.cardRadius = 12; sf.composerRadius = 16; sf.bubbleRadius = 16;
+      }
+
+      commitDraft({ isCommit: true, forceDisk: false });
+      renderAll();
+      setStatus(
+        palInfo
+          ? t("✨ Đã tự phối màu từ hình nền! Bấm Lưu hoặc Lưu hồ sơ nếu ưng ý.", "✨ Auto-styled from wallpaper! Save or create a profile if you like it.")
+          : t("✨ Đã phối màu theo mô tả (chưa có ảnh nền để lấy màu).", "✨ Styled from prompt (no wallpaper image to sample)."),
+        "ok"
+      );
+    } finally {
+      state.aiBusy = false;
+    }
+  }
+
+  function buildAntigravityAiPrompt(d, userDesc) {
+    const wpVal = (d && d.wallpaper) ? String(d.wallpaper) : "NONE";
+    let wpRel = wpVal;
+    if (wpVal.startsWith("wallpaper:")) wpRel = "kanagawa-theme/assets/wallpapers/" + wpVal.slice("wallpaper:".length);
+    else if (wpVal.startsWith("library:")) wpRel = "kanagawa-theme/assets/library/" + wpVal.slice("library:".length);
+    const desc = String(userDesc || "").trim() || "phối màu hài hòa với hình nền, kính mờ vừa phải, chữ dễ đọc";
+    return [
+      `Hãy thiết kế cho tôi 1 bộ hồ sơ (profile) mới trong Antigravity-Theme dựa trên hình nền hiện tại:`,
+      `- Đường dẫn ảnh nền: ${wpRel}`,
+      `- Yêu cầu phong cách của tôi: ${desc}`,
+      ``,
+      `Nhờ bạn:`,
+      `1. Đọc & xem trực tiếp ảnh nền bằng read_file để trích xuất bảng màu hài hòa nhất.`,
+      `2. Tạo 1 file profile JSON mới trong \`kanagawa-theme/profiles/\` (đặt \`preserveWallpaper: false\`, \`preserveAvatars: true\`, gắn \`wallpaper: "${wpVal}"\`, căn chỉnh đầy đủ \`dark\`, \`composer\`, \`surfaces\`, \`wallpaperEffects\`).`,
+      `3. Chạy \`.\\switch-theme.ps1\` để đồng bộ live vào Theme Studio cho tôi dùng luôn.`,
+    ].join("\n");
+  }
+
+  function buildAutoStyleCard(d) {
+    const promptInp = el("input", {
+      type: "text",
+      class: "txt",
+      value: state.aiStylePrompt,
+      placeholder: t("Mô tả phong cách (vd: kính trong mờ, neon nổi bật, dễ đọc, bo góc tròn)...", "Describe style (e.g. frosted glass, neon, cozy pastel, sharp corners)..."),
+      onInput: (e) => { state.aiStylePrompt = e.target.value; },
+      onKeydown: (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          void applyAutoThemeFromWallpaper(d, state.aiStylePrompt);
+        }
+      },
+    });
+    const quickChips = [
+      [t("Kính trong rõ nền", "Clear Glass"), "kính trong suốt rõ nền"],
+      [t("Dịu mắt dễ đọc", "Easy Read"), "dịu mắt dễ đọc"],
+      [t("Neon nổi bật", "Vibrant Neon"), "cyberpunk neon nổi bật"],
+      [t("Pastel nhẹ nhàng", "Soft Pastel"), "pastel nhẹ nhàng bo tròn"],
+    ];
+    const chipRow = el("div", { class: "row", style: { flexWrap: "wrap", gap: "4px" } }, quickChips.map(([label, val]) =>
+      el("button", {
+        type: "button",
+        class: "btn sm",
+        style: { flex: "0 0 auto", padding: "3px 8px", fontSize: "10.5px" },
+        text: label,
+        onClick: () => {
+          state.aiStylePrompt = val;
+          void applyAutoThemeFromWallpaper(d, val);
+        },
+      })
+    ));
+    const genBtn = el("button", {
+      type: "button",
+      class: "btn accent",
+      disabled: state.aiBusy,
+      text: state.aiBusy ? t("⏳ Đang phối...", "⏳ Styling...") : t("✨ Phối màu tức thì", "✨ Auto-Style Now"),
+      onClick: () => void applyAutoThemeFromWallpaper(d, state.aiStylePrompt),
+    });
+    const saveGenBtn = el("button", {
+      type: "button",
+      class: "btn",
+      text: t("💾 Lưu thành hồ sơ", "💾 Save as Profile"),
+      onClick: async () => {
+        const rawLabel = String(state.aiStylePrompt || "").trim();
+        const baseName = rawLabel ? rawLabel.slice(0, 26) : ("AI Custom " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+        try {
+          setStatus(t(`Đang lưu hồ sơ "${baseName}"...`, `Saving profile "${baseName}"...`), "busy");
+          const data = await sendCommand("save-profile", {
+            name: baseName,
+            description: rawLabel || t("Tự phối màu từ hình nền", "Auto-styled from wallpaper"),
+            preserveWallpaper: false,
+            preserveAvatars: true,
+            config: d,
+          });
+          draftRevision++;
+          applyReceivedState(data, { force: true });
+          setStatus(t(`Đã lưu hồ sơ "${baseName}"!`, `Saved profile "${baseName}"!`), "ok");
+        } catch (e) {
+          setStatus(t("Lỗi lưu hồ sơ: ", "Save error: ") + e.message, "err");
+        }
+      },
+    });
+    const aiAgentBtn = el("button", {
+      type: "button",
+      class: "btn sm",
+      text: t("🤖 Copy Prompt gửi Antigravity AI thiết kế sâu hơn", "🤖 Copy Prompt for Antigravity AI Designer"),
+      title: t("Copy prompt kèm ảnh nền hiện tại & mô tả để dán vào khung chat Antigravity", "Copy prompt with active wallpaper path & description to paste in Antigravity chat"),
+      onClick: () => {
+        const promptText = buildAntigravityAiPrompt(d, state.aiStylePrompt);
+        navigator.clipboard.writeText(promptText)
+          .then(() => setStatus(t("🤖 Đã copy Prompt! Dán (Ctrl+V) vào chat Antigravity để AI xem ảnh & thiết kế.", "🤖 Copied! Paste (Ctrl+V) in Antigravity chat for bespoke AI design."), "ok"))
+          .catch((e) => setStatus(t("Không thể copy clipboard: ", "Clipboard error: ") + e.message, "err"));
+      },
+    });
+    return el("div", { class: "sec" }, [
+      el("div", { class: "sec-title" }, [
+        t("✨ Tự thiết kế hồ sơ theo hình nền", "✨ Auto-Design Profile from Wallpaper"),
+        el("span", { class: "hint", text: t("Offline 0ms + AI", "Instant + AI") }),
+      ]),
+      promptInp,
+      chipRow,
+      el("div", { class: "grid2" }, [genBtn, saveGenBtn]),
+      aiAgentBtn,
+    ]);
+  }
+
   function renderProfilesTab(d) {
     const now = Date.now();
     const list = el("div", { class: "grid2 prof-grid" });
@@ -2396,12 +2796,13 @@
       el("div", { class: "sec-title" }, [t("Chuyển nhanh 1 click", "1-Click Switch"), el("span", { text: t(`${state.profiles.length} hồ sơ`, `${state.profiles.length} profiles`) })]),
       list,
     ]));
-    body.appendChild(el("div", { class: "sec" }, [
+    appendRightOrBody(el("div", { class: "sec" }, [
       el("div", { class: "sec-title", text: t("Lưu & Chia sẻ Combo", "Save & Share Combo") }),
       nameInput,
       el("div", { class: "grid2" }, [saveNewBtn, updateCurBtn]),
       el("div", { class: "grid2" }, [exportBtn, importBtn]),
     ]));
+    appendRightOrBody(buildAutoStyleCard(d));
   }
 
   function renderWallpaperTab(d) {
@@ -2733,7 +3134,9 @@
 
     body.appendChild(el("div", { class: "sec" }, wpOnlineSectionChildren));
 
-    body.appendChild(el("div", { class: "sec" }, [
+    appendRightOrBody(buildAutoStyleCard(d));
+
+    appendRightOrBody(el("div", { class: "sec" }, [
       el("div", { class: "sec-title" }, [
         t("Canh vị trí & Hiệu ứng", "Position & Effects"),
         el("span", { class: "hint", text: t("Hiệu ứng áp dụng chung Dark & Light", "Shared across Dark & Light") }),
@@ -2774,12 +3177,12 @@
       })
     ));
 
-    body.appendChild(el("div", { class: "sec" }, [
+    appendRightOrBody(el("div", { class: "sec" }, [
       el("div", { class: "sec-title", text: t("Kiểu bề mặt nhanh", "Quick Surface Presets") }),
       quickRow,
     ]));
 
-    body.appendChild(el("div", { class: "sec" }, [
+    appendRightOrBody(el("div", { class: "sec" }, [
       el("div", { class: "sec-title", text: t("Hiệu ứng Kính mờ (Glassmorphism)", "Glassmorphism Backdrop") }),
       slider(t("Độ mờ kính nền (Glass Blur)", "Backdrop Blur"), sf.glassBlur, 0, 32, 1, "px", (v, done) => { sf.glassBlur = v; commitDraft(done); }),
       slider(t("Độ rực màu kính (Saturate)", "Backdrop Saturate"), sf.glassSaturate, 80, 220, 5, "%", (v, done) => { sf.glassSaturate = v; commitDraft(done); }),
@@ -2798,7 +3201,7 @@
       slider(t("Popup / Menu / Dialog", "Popups / Menus / Dialogs"), sf.overlayOpacity, 45, 100, 1, "%", (v, done) => { sf.overlayOpacity = v; commitDraft(done); }),
     ]));
 
-    body.appendChild(el("div", { class: "sec" }, [
+    appendRightOrBody(el("div", { class: "sec" }, [
       el("div", { class: "sec-title", text: t("Bo góc (Border Radius)", "Corner Radius") }),
       slider(t("Bo góc Panel lớn", "Main Panel Radius"), sf.panelRadius, 0, 32, 1, "px", (v, done) => { sf.panelRadius = v; commitDraft(done); }),
       slider(t("Bo góc Card & Tin nhắn AI", "Card & AI Message Radius"), sf.cardRadius, 0, 32, 1, "px", (v, done) => { sf.cardRadius = v; commitDraft(done); }),
@@ -3308,7 +3711,7 @@
       compGrid,
     ]));
 
-    body.appendChild(el("div", { class: "sec" }, avChildren));
+    appendRightOrBody(el("div", { class: "sec" }, avChildren));
   }
 
   function renderAdvancedTab(d) {
@@ -3446,7 +3849,7 @@
       }
     });
 
-    body.appendChild(el("div", { class: "sec" }, [
+    appendRightOrBody(el("div", { class: "sec" }, [
       el("div", { class: "sec-title" }, ["Custom CSS (custom.css)", cssStatusHint]),
       cssArea,
       el("button", {
@@ -3513,7 +3916,7 @@
       },
     });
 
-    body.appendChild(el("div", { class: "sec" }, [
+    appendRightOrBody(el("div", { class: "sec" }, [
       el("div", { class: "sec-title", text: t("Cài đặt Studio & Tiện ích", "Studio Settings & Tools") }),
       el("div", { class: "row" }, [
         el("label", { class: "toggle" }, [
@@ -3657,18 +4060,20 @@
   function renderBody() {
     const sameTab = lastRenderedTab === state.activeTab;
     const prevScroll = sameTab ? body.scrollTop : 0;
-    const prevLibGrid = sameTab ? body.querySelector(".lib-grid") : null;
+    const prevRightScroll = sameTab ? previewWing.scrollTop : 0;
+    const prevLibGrid = sameTab ? (body.querySelector(".lib-grid") || previewWing.querySelector(".lib-grid")) : null;
     const prevLibScroll = prevLibGrid ? prevLibGrid.scrollTop : 0;
     lastRenderedTab = state.activeTab;
 
     while (body.firstChild) body.removeChild(body.firstChild);
+    while (previewWing.firstChild) previewWing.removeChild(previewWing.firstChild);
     const d = state.draft;
     if (!d) {
       body.appendChild(el("div", { style: { textAlign: "center", padding: "30px", color: "#CFC8A3" }, text: t("Đang tải dữ liệu Theme Studio...", "Loading Theme Studio...") }));
       return;
     }
     const hero = buildLivePreviewHero(d);
-    if (hero) body.appendChild(hero);
+    if (hero) previewWing.appendChild(hero);
     if (state.activeTab === "profiles") renderProfilesTab(d);
     else if (state.activeTab === "wallpaper") renderWallpaperTab(d);
     else if (state.activeTab === "surfaces") renderSurfacesTab(d);
@@ -3677,12 +4082,14 @@
 
     if (sameTab) {
       body.scrollTop = prevScroll;
+      previewWing.scrollTop = prevRightScroll;
       if (prevLibScroll > 0) {
-        const nextLibGrid = body.querySelector(".lib-grid");
+        const nextLibGrid = body.querySelector(".lib-grid") || previewWing.querySelector(".lib-grid");
         if (nextLibGrid) nextLibGrid.scrollTop = prevLibScroll;
       }
     } else {
       body.scrollTop = 0;
+      previewWing.scrollTop = 0;
     }
 
     if (savedPos && panel.classList.contains("open")) {
