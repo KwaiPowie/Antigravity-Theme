@@ -5,6 +5,7 @@
 param(
     [switch]$KillRunning,
     [switch]$SkipIde,
+    [switch]$Relaunch,
     [string]$Theme = "kanagawa"
 )
 $ErrorActionPreference = 'Stop'
@@ -109,8 +110,8 @@ try {
     }
     else {
         $A1 = 'const loadingOverlay_1 = require("./loadingOverlay");'
-        $A2 = '(0, loadingOverlay_1.attachLoadingOverlay)(win, foregroundColor, backgroundColor);'
-        $A3 = 'void win.loadURL(url);'
+        $A2 = '(0, loadingOverlay_1.attachLoadingOverlay)(win, foregroundColor, backgroundColor'
+        $A3 = if ($Utils.Contains('await win.loadURL(url);')) { 'await win.loadURL(url);' } else { 'void win.loadURL(url);' }
         $A4 = "const backgroundColor = isLight ? '#FAFAFA' : '#131313';"
         $A5 = "const foregroundColor = isLight ? '#383A42' : '#FAFAFA';"
         $A6 = 'titleBarOverlay: isMacOS()'
@@ -123,7 +124,7 @@ try {
 
         Write-Step "Patching dist/utils.js..."
         $Utils = $Utils.Replace($A1, $A1 + "`nconst pixelTheme_1 = require(`"./pixelTheme`");")
-        $Utils = $Utils.Replace($A2, '(0, pixelTheme_1.attachPixelLoadingOverlay)(win, foregroundColor, backgroundColor);')
+        $Utils = $Utils.Replace($A2, '(0, pixelTheme_1.attachPixelLoadingOverlay)(win, foregroundColor, backgroundColor')
         $Utils = $Utils.Replace($A3, "(0, pixelTheme_1.attachPixelTheme)(win);`n    " + $A3)
         $Utils = $Utils.Replace($A4, "const pixelChrome_1 = (0, pixelTheme_1.chromeColors)(isLight);`n    const backgroundColor = pixelChrome_1.background;")
         $Utils = $Utils.Replace($A5, 'const foregroundColor = pixelChrome_1.foreground;')
@@ -214,3 +215,11 @@ Write-Host "  Kanagawa Theme installed! / Da cai dat Kanagawa Theme + Studio xon
 Write-Host "  - Open Antigravity (or Antigravity IDE), then press Ctrl+Alt+K (or click Studio pill) to customize live!" -ForegroundColor White
 Write-Host "  - Mo lai Antigravity (hoac Antigravity IDE) roi bam Ctrl+Alt+K de tuy bien truc tiep & dong bo ca 2 app!" -ForegroundColor Cyan
 Write-Host ""
+
+if ($Relaunch) {
+    $AppExe = Join-Path $AppDir 'Antigravity.exe'
+    if (Test-Path $AppExe) {
+        Write-Step "Relaunching Antigravity / Dang mo lai Antigravity..."
+        Start-Process -FilePath $AppExe
+    }
+}

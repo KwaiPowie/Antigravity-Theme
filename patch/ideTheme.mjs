@@ -798,6 +798,7 @@ if (!globalThis.__knIdeHookInstalled) {
 
       wc.on("dom-ready", () => {
         if (!isWorkbenchUrl(wc.getURL())) return;
+        wc.executeJavaScript("document.documentElement && document.documentElement.toggleAttribute('data-kn-ide', true);", true).catch(() => {});
         const css = readThemeCss();
         if (css) applyCss(css);
         const studioCode = loadStudioScript(getThemeDir());

@@ -50,7 +50,7 @@ elseif (Test-Path $Asar) {
             if ($Utils.Contains('pixelTheme')) {
                 Write-Step "Reverse-unpatching dist/utils.js / Dang go patch trong dist/utils.js..."
                 $Utils = [regex]::Replace($Utils, '\r?\n[ \t]*const pixelTheme_1 = require\(["'']\./pixelTheme["'']\);', '')
-                $Utils = $Utils.Replace('(0, pixelTheme_1.attachPixelLoadingOverlay)(win, foregroundColor, backgroundColor);', '(0, loadingOverlay_1.attachLoadingOverlay)(win, foregroundColor, backgroundColor);')
+                $Utils = $Utils.Replace('(0, pixelTheme_1.attachPixelLoadingOverlay)(win, foregroundColor, backgroundColor', '(0, loadingOverlay_1.attachLoadingOverlay)(win, foregroundColor, backgroundColor')
                 $Utils = [regex]::Replace($Utils, '[ \t]*\(0, pixelTheme_1\.attachPixelTheme\)\(win\);\r?\n', '')
                 $Utils = [regex]::Replace($Utils, 'const pixelChrome_1 = \(0, pixelTheme_1\.chromeColors\)\(isLight\);\r?\n[ \t]*const backgroundColor = pixelChrome_1\.background;', "const backgroundColor = isLight ? '#FAFAFA' : '#131313';")
                 $Utils = $Utils.Replace('const foregroundColor = pixelChrome_1.foreground;', "const foregroundColor = isLight ? '#383A42' : '#FAFAFA';")
@@ -160,6 +160,36 @@ elseif (Test-Path $IdeMainJs) {
 }
 if (Test-Path $IdeHookDst) {
     Remove-Item $IdeHookDst -Force -Confirm:$false
+}
+
+# Restore Antigravity shortcuts if wrapped with launch-antigravity.vbs
+$AppExe = Join-Path $AppDir 'Antigravity.exe'
+if (Test-Path $AppExe) {
+    $ShortcutDirs = @(
+        [Environment]::GetFolderPath('Desktop'),
+        [Environment]::GetFolderPath('CommonDesktopDirectory'),
+        (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+        (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar')
+    )
+    $WshShell = New-Object -ComObject WScript.Shell
+    foreach ($dir in $ShortcutDirs) {
+        if (-not (Test-Path $dir)) { continue }
+        Get-ChildItem -Path $dir -Recurse -Filter '*Antigravity*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {
+            if ($_.Name -like '*IDE*') { return }
+            try {
+                $sc = $WshShell.CreateShortcut($_.FullName)
+                if ($sc.Arguments -like '*launch-antigravity.vbs*') {
+                    $sc.TargetPath = $AppExe
+                    $sc.Arguments = ''
+                    $sc.WorkingDirectory = $AppDir
+                    $sc.IconLocation = "$AppExe,0"
+                    $sc.Save()
+                }
+            } catch {}
+        }
+    }
+    $RestoreLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Restore Antigravity Theme.lnk'
+    if (Test-Path $RestoreLnk) { Remove-Item $RestoreLnk -Force -ErrorAction SilentlyContinue }
 }
 
 Write-Step "Done! Antigravity restored to stock. / Hoan tat! Antigravity da tro ve mac dinh."

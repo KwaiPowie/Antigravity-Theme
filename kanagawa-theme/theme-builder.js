@@ -648,6 +648,7 @@ function extractEmbeddedFromCss(css) {
       new RegExp(`^[ \\t]*--kn-wallpaper\\s*:\\s*${urlExpr}\\s*;`, "m"),
     ]),
     wpLightUrl: extractUrl(assetsBlock, [
+      new RegExp(`html\\[data-kn-light\\]::before\\s*\\{[^}]*?background-image:\\s*${urlExpr}`),
       new RegExp(`html:has\\(>\\s*body[^}{]*\\)::before\\s*\\{[^}]*?background-image:\\s*${urlExpr}`),
     ]),
     uaUrl: extractUrl(assetsBlock, [
@@ -969,7 +970,10 @@ function buildSurfaceOverrideBlock(cfg) {
   const codeFontSizeVar = rawCodeFontSize > 0 ? `${clamp(rawCodeFontSize, 9, 24, 13)}px` : "none";
   const lineHeight = clamp(typo.lineHeight, 1.15, 2.2, 1.62).toFixed(2);
 
-  const filterExpr = `blur(${wpBlur}px) brightness(${wpBright}%) contrast(${wpContrast}%) saturate(${wpSat}%)`;
+  const filterExpr = (wpBlur === 0 && wpBright === 100 && wpContrast === 100 && wpSat === 100)
+    ? "none"
+    : `blur(${wpBlur}px) brightness(${wpBright}%) contrast(${wpContrast}%) saturate(${wpSat}%)`;
+  const wpTransform = Math.abs(Number(wpScale) - 1) < 0.001 ? "none" : `scale(${wpScale})`;
   const darkScrimBg = buildScrimGradient("var(--kn-d-scrim-rgb)", false, scrimStyle);
   const lightScrimBg = buildScrimGradient("var(--kn-l-scrim-rgb)", true, scrimStyle);
   const paletteVars = computeRootPaletteVars(cfg);
@@ -991,6 +995,7 @@ html:not([data-kn-ui-font="0"]) body :not(:where(
   .xterm, .xterm *,
   [class*="material-symbols"], [class*="codicon"], [data-icon],
   .predefined-file-icon, .element-decoration.bubble, .outline-element-decoration.bubble, [class*="theme-icon"],
+  .textLayer, .textLayer *, .react-pdf__Document, .react-pdf__Document *, .react-pdf__Page, .react-pdf__Page *, .react-pdf__Page__textContent, .react-pdf__Page__textContent *, .pdfViewer, .pdfViewer *, [class*="pdf-viewer"], [class*="pdf-viewer"] *, [class*="pdfViewer"], [class*="pdfViewer"] *,
   [id="kn-studio-host"], [id="kn-studio-host"] *
 )) {
   font-family: var(--kn-ui-font) !important;
@@ -1024,7 +1029,7 @@ html:not([data-kn-mono-font="0"]) body :is(
   [data-testid="user-message-bubble"] *,
   .agy-user-bubble,
   .agy-user-bubble *,
-  .leading-relaxed:not(:where([role="menu"] *, [role="listbox"] *, [role="dialog"] *, [role="tooltip"] *, [data-mention-menu] *, .surface-composer *, .gettingStartedContainer *, .extension-editor *, .settings-editor *, .monaco-hover *, .notification-list-item *, .antigravity-welcome-container *, [id="kn-studio-host"] *))
+  .leading-relaxed:not(:where([role="menu"] *, [role="listbox"] *, [role="dialog"] *, [role="tooltip"] *, [data-mention-menu] *, .surface-composer *, .gettingStartedContainer *, .extension-editor *, .settings-editor *, .monaco-hover *, .notification-list-item *, .antigravity-welcome-container *, .textLayer, .textLayer *, .react-pdf__Document, .react-pdf__Document *, .react-pdf__Page, .react-pdf__Page *, .react-pdf__Page__textContent, .react-pdf__Page__textContent *, .pdfViewer, .pdfViewer *, [class*="pdf-viewer"], [class*="pdf-viewer"] *, [class*="pdfViewer"], [class*="pdfViewer"] *, [id="kn-studio-host"] *))
 ) {
   font-size: var(--kn-chat-font-size) !important;
 }`);
@@ -1052,6 +1057,7 @@ ${paletteLines}
   --kn-wp-filter: ${filterExpr};
   --kn-wp-opacity: ${wpOpacity};
   --kn-wp-scale: ${wpScale};
+  --kn-wp-transform: ${wpTransform};
   --kn-scrim-opacity: ${scrimAlpha};
   --kn-scrim-image-dark: ${darkScrimBg};
   --kn-scrim-image-light: ${lightScrimBg};
@@ -1582,7 +1588,7 @@ function applyThemeConfig(themeDir, inputCfg, options = {}) {
   const assetRules = ["/* === KANAGAWA-EMBEDDED-ASSETS-START === */"];
   if (wpDark.url) {
     assetRules.push(
-      `html::before {\n  content: "";\n  position: fixed;\n  inset: 0;\n  z-index: 0 !important;\n  pointer-events: none;\n  will-change: transform, filter;\n  transform: translateZ(0) scale(var(--kn-wp-scale, 1));\n  filter: var(--kn-wp-filter, none);\n  opacity: var(--kn-wp-opacity, 1);\n  background-image: ${wpDark.url};\n  background-size: var(--kn-wp-size, cover);\n  background-position: var(--kn-wp-pos, right top);\n  background-repeat: no-repeat;\n}`
+      `html::before {\n  content: "";\n  position: fixed;\n  inset: 0;\n  z-index: 0 !important;\n  pointer-events: none;\n  transform: var(--kn-wp-transform, none);\n  filter: var(--kn-wp-filter, none);\n  opacity: var(--kn-wp-opacity, 1);\n  background-image: ${wpDark.url};\n  background-size: var(--kn-wp-size, cover);\n  background-position: var(--kn-wp-pos, right top);\n  background-repeat: no-repeat;\n}`
     );
   } else {
     assetRules.push(
@@ -1590,10 +1596,10 @@ function applyThemeConfig(themeDir, inputCfg, options = {}) {
     );
   }
 
-  const lightHtmlBeforeSel = "html:has(> body.theme-light, > body > .monaco-workbench:is(.vs:not(.vs-dark), .hc-light))::before";
+  const lightHtmlBeforeSel = "html[data-kn-light]::before";
   if (wpLightMode === "custom" && wpLightUrl) {
     assetRules.push(
-      `${lightHtmlBeforeSel} {\n  will-change: transform, filter;\n  transform: translateZ(0) scale(var(--kn-wp-scale, 1)) !important;\n  filter: var(--kn-wp-filter, none) !important;\n  opacity: var(--kn-wp-opacity, 1) !important;\n  background-image: ${wpLightUrl} !important;\n  background-size: var(--kn-wp-size, cover) !important;\n  background-position: var(--kn-wp-pos-light, right top) !important;\n  background-repeat: no-repeat !important;\n}`
+      `${lightHtmlBeforeSel} {\n  transform: var(--kn-wp-transform, none) !important;\n  filter: var(--kn-wp-filter, none) !important;\n  opacity: var(--kn-wp-opacity, 1) !important;\n  background-image: ${wpLightUrl} !important;\n  background-size: var(--kn-wp-size, cover) !important;\n  background-position: var(--kn-wp-pos-light, right top) !important;\n  background-repeat: no-repeat !important;\n}`
     );
   } else if (wpLightMode === "none" || !wpDark.url) {
     assetRules.push(

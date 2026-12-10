@@ -881,10 +881,12 @@ const STREAM_WATCH_JS = `(() => {
   const mo = new MutationObserver((muts) => {
     window.__pxDomGen = (window.__pxDomGen || 0) + 1;
     try { tagMutations(muts); } catch (e) { /* must never kill schedule() */ }
-    try { trackDialogs(muts); } catch (e) { /* must never kill schedule() */ }
-    schedule();
+    if (!window.__knStudio) {
+      try { trackDialogs(muts); } catch (e) { /* must never kill schedule() */ }
+      schedule();
+    }
   });
-  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
   window.__pxStreamWatch = { stop: () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); } };
   tick();
   return 'installed';
@@ -3849,6 +3851,8 @@ async function handleStudioMessage(win, wc, rawMsg) {
  */
 function attachPixelTheme(win) {
     try {
+        if (!win || win.__pixelThemeAttached) return;
+        win.__pixelThemeAttached = true;
         const wc = win.webContents;
         // Read by the patched window:set-title-bar-overlay IPC handler: with no
         // native caption there is no overlay to set, and calling it throws.

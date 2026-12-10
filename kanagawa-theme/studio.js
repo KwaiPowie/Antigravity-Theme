@@ -358,7 +358,7 @@
 
   // --- Pure CSS-Variable 60FPS Preview Overrides on document.documentElement ---
   const LIVE_VAR_NAMES = [
-    "--kn-wp-pos", "--kn-wp-pos-light", "--kn-wp-size", "--kn-wp-filter", "--kn-wp-opacity", "--kn-wp-scale",
+    "--kn-wp-pos", "--kn-wp-pos-light", "--kn-wp-size", "--kn-wp-filter", "--kn-wp-opacity", "--kn-wp-scale", "--kn-wp-transform",
     "--kn-scrim-opacity", "--kn-scrim-image-dark", "--kn-scrim-image-light",
     "--kn-sidebar-a", "--kn-sidebar-top-a", "--kn-sidebar-mid-a",
     "--kn-panel-a", "--kn-panel-max-a", "--kn-chat-a", "--kn-card-a", "--kn-ub-a", "--kn-comp-a",
@@ -471,9 +471,15 @@
     rs.setProperty("--kn-wp-pos", wpPos);
     rs.setProperty("--kn-wp-pos-light", wpPosLight);
     rs.setProperty("--kn-wp-size", wpFit);
-    rs.setProperty("--kn-wp-filter", `blur(${wpBlur}px) brightness(${wpBright}%) contrast(${wpContrast}%) saturate(${wpSat}%)`);
+    rs.setProperty(
+      "--kn-wp-filter",
+      wpBlur === 0 && wpBright === 100 && wpContrast === 100 && wpSat === 100
+        ? "none"
+        : `blur(${wpBlur}px) brightness(${wpBright}%) contrast(${wpContrast}%) saturate(${wpSat}%)`
+    );
     rs.setProperty("--kn-wp-opacity", wpOpacity);
     rs.setProperty("--kn-wp-scale", wpScale);
+    rs.setProperty("--kn-wp-transform", Math.abs(Number(wpScale) - 1) < 0.001 ? "none" : `scale(${wpScale})`);
 
     const scrimStyle = fx.scrimStyle || "directional";
     rs.setProperty("--kn-scrim-opacity", (clamp(fx.scrimOpacity, 0, 100, 75) / 100).toFixed(2));
@@ -2504,6 +2510,11 @@
   function syncDomThemeMode() {
     const hasWb = attachWorkbenchObserver();
     const isLight = isLightDomMode();
+    const docEl = document.documentElement;
+    if (docEl && typeof docEl.toggleAttribute === "function") {
+      docEl.toggleAttribute("data-kn-light", isLight);
+      docEl.toggleAttribute("data-kn-ide", hasWb);
+    }
     modeBadge.textContent = isLight ? "☀️ Light" : "🌙 Dark";
     if (hasWb && !initialWorkbenchModeSynced && hasWorkbenchThemeClass(observedWorkbench)) {
       initialWorkbenchModeSynced = true;
@@ -2517,23 +2528,98 @@
     }
   }
 
-  if (document.body) {
-    const foundWbInitially = attachWorkbenchObserver();
-    if (foundWbInitially && hasWorkbenchThemeClass(observedWorkbench)) initialWorkbenchModeSynced = true;
-    bodyObserver = new MutationObserver(() => {
-      const hadConnectedWb = Boolean(observedWorkbench && observedWorkbench.isConnected !== false);
-      syncDomThemeMode();
-      if (!hadConnectedWb && observedWorkbench && bodyObserver) {
-        bodyObserver.disconnect();
-        bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"], childList: true });
+  // --- Browser-Hole Cutout Observer (keeps embedded WebContentsView visible) ---
+  let holeResizeObserver = null;
+  let observedHoleEl = null;
+  let holeRaf = 0;
+
+  function updateBrowserHoleClip() {
+    holeRaf = 0;
+    const docEl = document.documentElement;
+    if (!docEl || !document.body) return;
+    const hasHole = document.body.getAttribute("data-has-browser-hole") === "true";
+    if (typeof docEl.toggleAttribute === "function") {
+      docEl.toggleAttribute("data-kn-hole", hasHole);
+    }
+    if (!hasHole) {
+      if (observedHoleEl && holeResizeObserver) {
+        try { holeResizeObserver.unobserve(observedHoleEl); } catch {}
+        observedHoleEl = null;
       }
+      docEl.style.removeProperty("--kn-hole-clip");
+      return;
+    }
+
+    const holeEl = document.querySelector('[data-browser-hole]:not([data-browser-hole="false"])');
+    if (!holeEl) {
+      docEl.style.removeProperty("--kn-hole-clip");
+      return;
+    }
+
+    if (typeof ResizeObserver === "function") {
+      if (!holeResizeObserver) {
+        holeResizeObserver = new ResizeObserver(scheduleBrowserHoleClip);
+      }
+      if (observedHoleEl !== holeEl) {
+        if (observedHoleEl) {
+          try { holeResizeObserver.unobserve(observedHoleEl); } catch {}
+        }
+        try { holeResizeObserver.observe(holeEl); } catch {}
+        observedHoleEl = holeEl;
+      }
+    }
+
+    const rect = holeEl.getBoundingClientRect();
+    if (rect.width > 1 && rect.height > 1) {
+      const l = Math.max(0, Math.round(rect.left));
+      const t = Math.max(0, Math.round(rect.top));
+      const r = Math.max(l, Math.round(rect.right));
+      const b = Math.max(t, Math.round(rect.bottom));
+      docEl.style.setProperty(
+        "--kn-hole-clip",
+        `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l}px ${t}px, ${r}px ${t}px, ${r}px ${b}px, ${l}px ${b}px, ${l}px ${t}px)`
+      );
+    } else {
+      docEl.style.removeProperty("--kn-hole-clip");
+    }
+  }
+
+  function scheduleBrowserHoleClip() {
+    if (holeRaf) return;
+    holeRaf = requestAnimationFrame(updateBrowserHoleClip);
+  }
+
+  window.addEventListener("resize", scheduleBrowserHoleClip, { passive: true });
+  updateBrowserHoleClip();
+
+  if (document.body) {
+    syncDomThemeMode();
+    if (observedWorkbench && hasWorkbenchThemeClass(observedWorkbench)) initialWorkbenchModeSynced = true;
+    bodyObserver = new MutationObserver((muts) => {
+      let needThemeSync = false;
+      let needHoleSync = false;
+      for (const m of muts) {
+        if (m.type === "attributes") {
+          if (m.attributeName === "class") needThemeSync = true;
+          else if (m.attributeName === "data-has-browser-hole") needHoleSync = true;
+        } else if (m.type === "childList" && !observedWorkbench) {
+          for (const n of m.addedNodes) {
+            if (n && n.nodeType === 1 && n.classList && n.classList.contains("monaco-workbench")) {
+              needThemeSync = true;
+              break;
+            }
+          }
+        }
+      }
+      if (needThemeSync) syncDomThemeMode();
+      if (needHoleSync) scheduleBrowserHoleClip();
     });
-    bodyObserver.observe(
-      document.body,
-      foundWbInitially
-        ? { attributes: true, attributeFilter: ["class"], childList: true }
-        : { attributes: true, attributeFilter: ["class"], childList: true, subtree: true }
-    );
+    // .monaco-workbench is always a direct child of <body>, and data-has-browser-hole is on <body> itself — NEVER use subtree:true here!
+    bodyObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class", "data-has-browser-hole"],
+      childList: true,
+    });
   }
 
   // Initial sync of pill visibility
@@ -2556,6 +2642,22 @@
       window.removeEventListener("pointercancel", onPointerCancel);
       window.removeEventListener("blur", onWindowBlur);
       window.removeEventListener("resize", onWindowResize);
+      window.removeEventListener("resize", scheduleBrowserHoleClip);
+      if (holeRaf) {
+        cancelAnimationFrame(holeRaf);
+        holeRaf = 0;
+      }
+      if (holeResizeObserver) {
+        holeResizeObserver.disconnect();
+        holeResizeObserver = null;
+        observedHoleEl = null;
+      }
+      try {
+        document.documentElement.style.removeProperty("--kn-hole-clip");
+        document.documentElement.removeAttribute("data-kn-light");
+        document.documentElement.removeAttribute("data-kn-ide");
+        document.documentElement.removeAttribute("data-kn-hole");
+      } catch {}
       if (workbenchObserver) {
         workbenchObserver.disconnect();
         workbenchObserver = null;
